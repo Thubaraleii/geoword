@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-br"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reconstrução Regional — Taió</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<style>
+ :root { --bg:#071729; --painel:#0C2945; --txt:#F1F5F9; --ac:#13BBE6; --cinza:#71869A; }
+ * { box-sizing:border-box; }
+ html,body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--txt); font:13px/1.4 Inter,Segoe UI,Arial,sans-serif; }
+ #barra { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; padding:9px 14px; background:var(--painel); border-bottom:2px solid var(--ac); }
+ h1 { font:700 15px Montserrat,Inter,Arial,sans-serif; margin:0; } h1 b { color:var(--ac); }
+ .g { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+ .g span { font-size:10px; letter-spacing:.07em; text-transform:uppercase; color:var(--cinza); margin-right:2px; }
+ button, select { background:var(--bg); color:var(--txt); border:1px solid var(--ac); border-radius:6px; padding:5px 11px; font:inherit; font-size:12px; cursor:pointer; }
+ button.on { background:var(--ac); color:var(--bg); font-weight:600; }
+ input[type=range] { accent-color:var(--ac); }
+ #tempo-g { flex:1 1 100%; flex-wrap:nowrap; } #tempo { flex:1; min-width:120px; } #play { min-width:92px; font-weight:600; }
+ #cena { position:relative; }
+ canvas { display:block; touch-action:none; cursor:grab; }
+ .caixa { position:absolute; background:rgba(7,23,41,.92); border:1px solid var(--ac); border-radius:8px; padding:10px 14px; }
+ #quadro { left:12px; top:12px; width:min(340px, calc(100% - 24px)); pointer-events:none; }
+ #idade { font:700 30px Montserrat,Inter,Arial,sans-serif; color:var(--ac); line-height:1.1; font-variant-numeric:tabular-nums; }
+ #onde { font-size:14px; margin:4px 0 8px; font-variant-numeric:tabular-nums; }
+ #quadro b { display:block; font-size:13px; } #qd { color:#c3d0dd; font-size:12px; }
+ #legenda { right:12px; bottom:12px; max-width:min(300px, calc(100% - 24px)); font-size:12px; }
+ .i { display:flex; gap:8px; align-items:center; margin:3px 0; } .i i { flex:0 0 14px; height:14px; border-radius:3px; }
+ #aviso { font-size:11px; color:#c3d0dd; margin-top:7px; border-top:1px solid #24486b; padding-top:6px; }
+ @media (max-width:700px) { #aviso { display:none; } #quadro { padding:7px 10px; } #idade { font-size:22px; } #onde { margin:2px 0 4px; font-size:12px; } #legenda { padding:6px 10px; font-size:11px; } .g span { display:none; } }
+</style></head><body>
+<div id="barra"><h1><b>Reconstrução Regional</b> — Taió</h1>
+ <div id="tps-slot"></div>
+ <div class="g" id="paradas"><span>Momento</span></div>
+ <div class="g"><span>Vista</span><button id="seguir" class="on">Seguir Taió</button><button id="mais" aria-label="Aproximar">+</button><button id="menos" aria-label="Afastar">−</button></div>
+ <div class="g" id="tempo-g"><button id="play">▶ Rodar</button><input id="tempo" type="range" min="0" max="300" step="0.5" value="0" aria-label="Linha do tempo, de 300 milhões de anos até hoje"><select id="vel" aria-label="Velocidade"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+</div>
+<div id="cena"><canvas id="mapa" role="img" aria-label="Globo com as placas na idade escolhida e a posição de Taió"></canvas>
+ <div class="caixa" id="quadro"><div id="idade" class="noi18n"></div><div id="onde" class="noi18n"></div><b id="qt"></b><div id="qd"></div></div>
+ <div class="caixa" id="legenda">
+  <div class="i"><i style="background:#c9b98f"></i>Terras atuais (referência)</div>
+  <div class="i"><i style="background:#3d6a85"></i>Crosta continental</div>
+  <div class="i"><i style="background:#ff7a1a;border-radius:50%"></i>Taió e o caminho que fez</div>
+  <div class="i"><i style="background:#ffe23c;border-radius:50%"></i>Etendeka (Namíbia)</div>
+  <div id="aviso">Modelo de placas de Merdith et al. (2021), CC BY 4.0. Os contornos são os de hoje girados junto com as placas: <b>não são as costas nem os mares da época</b>. A latitude é mais confiável que a longitude, e a incerteza cresce com a idade. Idades das unidades aproximadas.</div>
+ </div>
+</div>
+<script>
+const D = __DADOS__;
+const PARADAS = [                       // [idade em Ma, botão, título, texto]
+  [300, 'Itararé', 'Grupo Itararé', 'Depósitos com influência glacial, no fim do Carbonífero. Base do pacote sedimentar do bloco.'],
+  [278, 'Irati', 'Formação Irati', 'Folhelhos e calcários de um mar interior. O réptil Mesosaurus ocorre aqui e na África.'],
+  [134, 'Intrusões', 'Magmatismo Serra Geral', 'Soleiras e diques entram nas camadas, no começo da separação entre América do Sul e África.'],
+  [0, 'Hoje', 'Hoje', 'O Atlântico Sul está aberto e a erosão expôs as intrusões de Taió.']];
+
+const TRAJETOS = [                      // legenda entre uma parada e a próxima
+  ['Do Itararé ao Irati', 'Acumulam-se o Itararé, o Rio Bonito e o Palermo.'],
+  ['Do Irati às intrusões', 'Ainda unidos à África, os terrenos de Taió derivam para o norte.'],
+  ['Das intrusões até hoje', 'O Atlântico Sul se abre e Etendeka se afasta.']];
+
+// ------------------------------------------------------------ geometria
+const norm = v => { const n = Math.hypot(...v); return [v[0] / n, v[1] / n, v[2] / n]; };
+const prepara = lista => lista.map(([placa, inicio, fim, c]) => {
+  const p = []; for (let i = 0; i < c.length; i += 3) p.push(norm([c[i], c[i + 1], c[i + 2]]));
+  return {placa, inicio, fim, p};
+});
+const CONT = prepara(D.continentes), COSTAS = prepara(D.costas);
+function rotacao(placa, idade) {        // interpola as rotações de 5 em 5 Ma
+  const q = D.rotacoes[placa], f = idade / D.passo, i = Math.min(Math.floor(f), q.length - 2), t = f - i;
+  const a = q[i], b = q[i + 1];
+  if (!a || !b) return t < 1e-6 ? a : null;
+  const s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1;
+  const r = [0, 1, 2, 3].map(k => a[k] * (1 - t) + s * b[k] * t), n = Math.hypot(...r);
+  return r.map(v => v / n);
+}
+function girar(q, v) {
+  const [w, x, y, z] = q;
+  const tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+  return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx];
+}
+const local = (nome, idade) => girar(rotacao(D.locais[nome].placa, idade), D.locais[nome].p);
+const latLon = v => [Math.asin(v[2]) * 180 / Math.PI, Math.atan2(v[1], v[0]) * 180 / Math.PI];
+const vetor = (lat, lon) => { const a = lat * Math.PI / 180, o = lon * Math.PI / 180; return [Math.cos(a) * Math.cos(o), Math.cos(a) * Math.sin(o), Math.sin(a)]; };
+const km = (a, b) => 6371 * Math.acos(Math.min(1, Math.max(-1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
+
+const ingles = () => document.documentElement.lang === 'en';
+const T = (pt, en) => ingles() ? en : pt;
+
+// ------------------------------------------------------------ vista
+const cv = document.getElementById('mapa'), cx = cv.getContext('2d');
+let L = 0, A = 0, zoom = 1.5, centro = [-35, -30], seguir = true, E, N, U, R, MX, MY;
+let idade = 300, tocando = false, vel = 1, antes = null, espera = 0, sujo = true;
+function base() {
+  const [la, lo] = centro.map(v => v * Math.PI / 180);
+  E = [-Math.sin(lo), Math.cos(lo), 0];
+  N = [-Math.sin(la) * Math.cos(lo), -Math.sin(la) * Math.sin(lo), Math.cos(la)];
+  U = [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)];
+  R = Math.min(L, A) * 0.46 * zoom; MX = L / 2; MY = A / 2;
+}
+const ponto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function proj(v) {                       // atrás do globo: o ponto vai para a borda
+  let x = ponto(v, E), y = ponto(v, N); const z = ponto(v, U);
+  if (z < 0) { const n = Math.hypot(x, y) || 1; x /= n; y /= n; }
+  return [MX + R * x, MY - R * y, z];
+}
+function poligonos(lista, preenche, linha) {
+  const rot = {};
+  cx.fillStyle = preenche; cx.strokeStyle = linha; cx.lineWidth = 0.8;
+  for (const f of lista) {
+    if (idade > f.inicio || idade < f.fim) continue;
+    const q = f.placa in rot ? rot[f.placa] : (rot[f.placa] = rotacao(f.placa, idade));
+    if (!q) continue;
+    const pts = f.p.map(v => proj(girar(q, v)));
+    if (!pts.some(p => p[2] > 0)) continue;
+    cx.beginPath(); pts.forEach((p, i) => i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])); cx.closePath(); cx.fill(); cx.stroke();
+  }
+}
+function linhaEsferica(pts, cor, largura, tracos) {
+  cx.strokeStyle = cor; cx.lineWidth = largura; cx.setLineDash(tracos || []); cx.beginPath();
+  let aberto = false;
+  for (const v of pts) { const p = proj(v); if (p[2] <= 0) { aberto = false; continue; } aberto ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); aberto = true; }
+  cx.stroke(); cx.setLineDash([]);
+}
+function paralelos() {
+  for (let lat = -60; lat <= 60; lat += 30) {
+    linhaEsferica(Array.from({length: 181}, (_, i) => vetor(lat, -180 + 2 * i)), lat ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.5)', lat ? 0.8 : 1.2, lat ? [4, 4] : null);
+    const p = proj(vetor(lat, centro[1] + 38));
+    if (p[2] > 0.15) { cx.fillStyle = '#dce8f2'; cx.font = '11px Inter,Arial,sans-serif'; cx.fillText(lat ? Math.abs(lat) + '° ' + (lat < 0 ? 'S' : 'N') : T('Equador', 'Equator'), p[0] + 4, p[1] - 3); }
+  }
+  for (let lon = -180; lon < 180; lon += 30) linhaEsferica(Array.from({length: 81}, (_, i) => vetor(-80 + 2 * i, lon)), 'rgba(255,255,255,.1)', 0.7);
+}
+function marca(v, cor, raio, texto) {
+  const p = proj(v); if (p[2] <= 0) return;
+  cx.beginPath(); cx.arc(p[0], p[1], raio, 0, 7); cx.fillStyle = cor; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = '#071729'; cx.stroke();
+  cx.font = '600 13px Inter,Arial,sans-serif'; cx.lineWidth = 3.5; cx.strokeStyle = 'rgba(7,23,41,.9)';
+  cx.strokeText(texto, p[0] + raio + 5, p[1] + 4); cx.fillStyle = '#fff'; cx.fillText(texto, p[0] + raio + 5, p[1] + 4);
+}
+function desenhar() {
+  const taio = local('taio', idade), eten = local('etendeka', idade);
+  if (seguir) { const [la, lo] = latLon(taio); centro = [la - 6, lo + 14]; }
+  base();
+  cx.clearRect(0, 0, L, A);
+  const mar = cx.createRadialGradient(MX - R * 0.3, MY - R * 0.3, R * 0.1, MX, MY, R);
+  mar.addColorStop(0, '#16456b'); mar.addColorStop(1, '#0a2440');
+  cx.beginPath(); cx.arc(MX, MY, R, 0, 7); cx.fillStyle = mar; cx.fill();
+  poligonos(CONT, '#3d6a85', '#3d6a85');
+  poligonos(COSTAS, '#c9b98f', '#c9b98f');
+  paralelos();
+  const rastro = []; for (let a = D.max; a > idade; a -= 2) rastro.push(local('taio', a)); rastro.push(taio);
+  linhaEsferica(rastro, '#ff7a1a', 2.5);
+  marca(eten, '#ffe23c', 5, 'Etendeka');
+  marca(taio, '#ff7a1a', 7, 'Taió');
+  const [lat] = latLon(taio);
+  document.getElementById('idade').textContent = idade < 0.5 ? T('Hoje', 'Today') : Math.round(idade) + ' Ma';
+  const grau = Math.abs(lat).toFixed(0) + '° ' + (lat < 0 ? 'S' : 'N');
+  const dist = (Math.round(km(taio, eten) / 100) * 100).toLocaleString(T('pt-BR', 'en-US')) + ' km';
+  document.getElementById('onde').textContent = T('Taió a ' + grau + ' · ' + dist + ' de Etendeka', 'Taió at ' + grau + ' · ' + dist + ' from Etendeka');
+  let k = 0; while (k + 1 < PARADAS.length && idade <= PARADAS[k + 1][0]) k++;
+  const naParada = Math.abs(idade - PARADAS[k][0]) <= 3;
+  document.getElementById('qt').textContent = naParada ? PARADAS[k][2] : TRAJETOS[k][0];
+  document.getElementById('qd').textContent = naParada ? PARADAS[k][3] : TRAJETOS[k][1];
+  botoes.forEach((b, i) => b.classList.toggle('on', i === k));
+  document.getElementById('tempo').value = D.max - idade;
+}
+
+// ------------------------------------------------------------ controles
+const botoes = PARADAS.map(([a, rotulo]) => {
+  const b = document.createElement('button'); b.textContent = rotulo; document.getElementById('paradas').appendChild(b);
+  b.onclick = () => { tocar(false); idade = a; sujo = true; }; return b;
+});
+function tocar(v) {
+  if (v && idade <= 0) idade = D.max;
+  tocando = v; antes = null; espera = 0;
+  document.getElementById('play').textContent = v ? '❚❚ Pausar' : '▶ Rodar';
+}
+document.getElementById('play').onclick = () => tocar(!tocando);
+document.getElementById('tempo').oninput = e => { tocar(false); idade = D.max - e.target.value; sujo = true; };
+document.getElementById('vel').onchange = e => vel = +e.target.value;
+document.getElementById('seguir').onclick = e => { seguir = !seguir; e.target.classList.toggle('on', seguir); sujo = true; };
+const aproximar = f => { zoom = Math.min(Math.max(zoom * f, 0.8), 6); sujo = true; };
+document.getElementById('mais').onclick = () => aproximar(1.25);
+document.getElementById('menos').onclick = () => aproximar(0.8);
+cv.addEventListener('wheel', e => { e.preventDefault(); aproximar(e.deltaY < 0 ? 1.12 : 1 / 1.12); }, {passive: false});
+let arrasto = null;
+cv.onpointerdown = e => { arrasto = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); };
+cv.onpointerup = cv.onpointercancel = () => arrasto = null;
+cv.onpointermove = e => {
+  if (!arrasto) return;
+  seguir = false; document.getElementById('seguir').classList.remove('on');
+  const g = 180 / Math.PI / R;
+  centro = [Math.min(Math.max(centro[0] + (e.clientY - arrasto[1]) * g, -85), 85), centro[1] - (e.clientX - arrasto[0]) * g];
+  arrasto = [e.clientX, e.clientY]; sujo = true;
+};
+function tamanho() {
+  L = innerWidth; A = innerHeight - document.getElementById('barra').offsetHeight;
+  const d = Math.min(devicePixelRatio, 2);
+  cv.width = L * d; cv.height = A * d; cv.style.width = L + 'px'; cv.style.height = A + 'px'; cx.setTransform(d, 0, 0, d, 0, 0); sujo = true;
+}
+addEventListener('resize', tamanho);
+addEventListener('tps-lang', () => setTimeout(tamanho, 60));
+addEventListener('load', () => setTimeout(tamanho, 300));
+function quadro(agora) {
+  if (tocando) {
+    if (antes !== null) {
+      const dt = Math.min(agora - antes, 250) / 1000;
+      if (espera > 0) espera -= dt;
+      else {
+        const nova = Math.max(idade - dt * 11 * vel, 0);
+        const parada = PARADAS.find(p => p[0] < idade && p[0] >= nova);   // para um instante em cada momento
+        idade = parada ? parada[0] : nova; if (parada) espera = 2.2 / vel;
+        sujo = true;
+      }
+      if (idade <= 0) tocar(false);
+    }
+    antes = agora;
+  }
+  if (sujo) { sujo = false; desenhar(); }
+  requestAnimationFrame(quadro);
+}
+tamanho();
+const pedido = parseFloat(new URLSearchParams(location.search).get('ma'));
+if (Number.isFinite(pedido)) idade = Math.min(Math.max(pedido, 0), D.max);
+else setTimeout(() => tocar(true), 1500);
+window.__reg = {ir: a => { tocar(false); idade = a; desenhar(); }, tocar, onde: (n, a) => latLon(local(n, a))};
+requestAnimationFrame(quadro);
+</script></body></html>
