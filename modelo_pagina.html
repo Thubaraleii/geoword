@@ -22,6 +22,7 @@
  #onde { font-size:14px; margin:4px 0 8px; font-variant-numeric:tabular-nums; }
  #quadro b { display:block; font-size:13px; } #qd { color:#c3d0dd; font-size:12px; }
  #legenda { right:12px; bottom:12px; max-width:min(300px, calc(100% - 24px)); font-size:12px; }
+ #leg-corr { font-size:11px; } #leg-corr b { display:block; margin-bottom:4px; } #leg-corr i { flex-basis:11px; height:11px; } #leg-corr .fonte { color:#c3d0dd; margin-top:5px; font-size:10px; } [hidden] { display:none !important; }
  .i { display:flex; gap:8px; align-items:center; margin:3px 0; } .i i { flex:0 0 14px; height:14px; border-radius:3px; }
  #aviso { font-size:11px; color:#c3d0dd; margin-top:7px; border-top:1px solid #24486b; padding-top:6px; }
  @media (max-width:700px) { #aviso { display:none; } #quadro { padding:7px 10px; } #idade { font-size:22px; } #onde { margin:2px 0 4px; font-size:12px; } #legenda { padding:6px 10px; font-size:11px; } .g span { display:none; } }
@@ -29,16 +30,19 @@
 <div id="barra"><h1><b>Reconstrução Regional</b> — Taió</h1>
  <div id="tps-slot"></div>
  <div class="g" id="paradas"><span>Momento</span></div>
- <div class="g"><span>Vista</span><button id="seguir" class="on">Seguir Taió</button><button id="mais" aria-label="Aproximar">+</button><button id="menos" aria-label="Afastar">−</button></div>
+ <div class="g"><span>Vista</span><button id="seguir" class="on">Seguir Taió</button><button id="corr" class="noi18n" aria-pressed="false">Correlação</button><button id="mais" aria-label="Aproximar">+</button><button id="menos" aria-label="Afastar">−</button></div>
  <div class="g" id="tempo-g"><button id="play">▶ Rodar</button><input id="tempo" type="range" min="0" max="300" step="0.5" value="0" aria-label="Linha do tempo, de 300 milhões de anos até hoje"><select id="vel" aria-label="Velocidade"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
 </div>
 <div id="cena"><canvas id="mapa" role="img" aria-label="Globo com as placas na idade escolhida e a posição de Taió"></canvas>
  <div class="caixa" id="quadro"><div id="idade" class="noi18n"></div><div id="onde" class="noi18n"></div><b id="qt"></b><div id="qd"></div></div>
  <div class="caixa" id="legenda">
+  <div id="leg-base">
   <div class="i"><i style="background:#c9b98f"></i>Terras atuais (referência)</div>
   <div class="i"><i style="background:#3d6a85"></i>Crosta continental</div>
   <div class="i"><i style="background:#ff7a1a;border-radius:50%"></i>Taió e o caminho que fez</div>
   <div class="i"><i style="background:#ffe23c;border-radius:50%"></i>Etendeka (Namíbia)</div>
+  </div>
+  <div id="leg-corr" class="noi18n" hidden></div>
   <div id="aviso">Modelo de placas de Merdith et al. (2021), CC BY 4.0. Os contornos são os de hoje girados junto com as placas: <b>não são as costas nem os mares da época</b>. A latitude é mais confiável que a longitude, e a incerteza cresce com a idade. Idades das unidades aproximadas.</div>
  </div>
 </div>
@@ -134,7 +138,7 @@ function marca(v, cor, raio, texto) {
 }
 function desenhar() {
   const taio = local('taio', idade), eten = local('etendeka', idade);
-  if (seguir) { const [la, lo] = latLon(taio); centro = [la - 6, lo + 14]; }
+  if (seguir) { const [la, lo] = latLon(taio); centro = corr ? [la - 4, lo + 4] : [la - 6, lo + 14]; }
   base();
   cx.clearRect(0, 0, L, A);
   const mar = cx.createRadialGradient(MX - R * 0.3, MY - R * 0.3, R * 0.1, MX, MY, R);
@@ -144,8 +148,9 @@ function desenhar() {
   poligonos(COSTAS, '#c9b98f', '#c9b98f');
   paralelos();
   const rastro = []; for (let a = D.max; a > idade; a -= 2) rastro.push(local('taio', a)); rastro.push(taio);
-  linhaEsferica(rastro, '#ff7a1a', 2.5);
-  marca(eten, '#ffe23c', 5, 'Etendeka');
+  if (camadaVisivel()) camada();
+  else { linhaEsferica(rastro, '#ff7a1a', 2.5); marca(eten, '#ffe23c', 5, 'Etendeka'); }
+  textos();
   marca(taio, '#ff7a1a', 7, 'Taió');
   const [lat] = latLon(taio);
   document.getElementById('idade').textContent = idade < 0.5 ? T('Hoje', 'Today') : Math.round(idade) + ' Ma';
@@ -159,6 +164,76 @@ function desenhar() {
   botoes.forEach((b, i) => b.classList.toggle('on', i === k));
   document.getElementById('tempo').value = D.max - idade;
 }
+
+// ------------------------------------------------------------ correlação Paraná–Etendeka (botão "Correlação")
+const C = D.corr, COR_PR = ['#E8650F', '#F2B134', '#1F4E8C', '#5AA9E6'],
+  COR_ET = ['#4D4D4D', '#FFFFFF', '#E8650F', '#5AA9E6', '#A8A8A8', '#1F4E8C'];   // grupo 1, 2, ... de cada rede
+let corr = false, zoomAntes = 1.5, textoAtual = '';
+const camadaVisivel = () => corr && idade <= 134.5;   // as amostras são rochas de ~134 Ma
+function arco(a, b) {
+  const om = Math.acos(Math.min(1, Math.max(-1, ponto(a, b)))) || 1e-6, so = Math.sin(om);
+  return Array.from({length: 41}, (_, i) => { const t = i / 40, p = Math.sin((1 - t) * om) / so, q = Math.sin(t * om) / so; return [0, 1, 2].map(k => p * a[k] + q * b[k]); });
+}
+function camada() {
+  const rot = {}, R_ = p => p in rot ? rot[p] : (rot[p] = rotacao(p, idade));
+  linhaEsferica(C.divisa.map(v => girar(R_(D.locais.etendeka.placa), v)), '#3b2c1a', 1.5, [6, 4]);
+  for (const [placa, x, y, z, g] of C.parana) {
+    const q = R_(placa); if (!q) continue;
+    const p = proj(girar(q, [x, y, z])); if (p[2] <= 0) continue;
+    cx.beginPath(); cx.arc(p[0], p[1], 2.6, 0, 7); cx.fillStyle = COR_PR[g - 1]; cx.fill();
+  }
+  for (const [placa, x, y, z, g] of C.etendeka) {
+    const q = R_(placa); if (!q) continue;
+    const p = proj(girar(q, [x, y, z])); if (p[2] <= 0) continue;
+    cx.beginPath(); cx.moveTo(p[0], p[1] - 4); cx.lineTo(p[0] + 4, p[1]); cx.lineTo(p[0], p[1] + 4); cx.lineTo(p[0] - 4, p[1]); cx.closePath();
+    cx.fillStyle = COR_ET[g - 1]; cx.fill(); cx.lineWidth = 0.8; cx.strokeStyle = '#333'; cx.stroke();
+  }
+  C.ligacoes.forEach(l => {
+    const q = R_(l.placa), q2 = R_(l.placa2); if (!q || !q2) return;
+    const a = girar(q, l.de), b = girar(q2, l.para);
+    linhaEsferica(arco(a, b), '#fff', 5);
+    linhaEsferica(arco(a, b), l.cor, 3);
+    marca(a, l.cor, 5, ''); marca(b, l.cor, 4, '');
+    const p = proj(a);
+    if (p[2] > 0 && zoom >= 2) {
+      const rotulo = l.tipo + ' ↔ ' + l.par + '  ' + l.pct + '%', dy = {Urubici: -20, Esmeralda: 4, Gramado: 20}[l.tipo];
+      cx.font = '600 13px Inter,Arial,sans-serif'; cx.textAlign = 'right'; cx.lineWidth = 3.5; cx.strokeStyle = 'rgba(7,23,41,.9)';
+      const x = Math.max(p[0] - 10, cx.measureText(rotulo).width + 4);   // não deixa sair pela borda
+      cx.strokeText(rotulo, x, p[1] + dy); cx.fillStyle = '#fff'; cx.fillText(rotulo, x, p[1] + dy); cx.textAlign = 'left';
+    }
+  });
+}
+function textos() {                     // botão e legenda, em PT ou EN
+  const chave = (ingles() ? 'en' : 'pt') + corr;
+  if (chave === textoAtual) return;
+  textoAtual = chave;
+  const botao = document.getElementById('corr');
+  botao.textContent = T('Correlação', 'Correlation'); botao.classList.toggle('on', corr); botao.setAttribute('aria-pressed', corr);
+  document.getElementById('leg-base').hidden = corr;
+  const caixa = document.getElementById('leg-corr');
+  caixa.hidden = !corr;
+  if (!corr) return;
+  const bola = i => '<i style="background:' + COR_PR[i] + ';border-radius:50%"></i>';
+  const losango = i => '<i style="background:' + COR_ET[i] + ';transform:rotate(45deg) scale(.72);border-radius:0"></i>';
+  const linha = (marcas, texto) => '<div class="i">' + marcas + '<span>' + texto + '</span></div>';
+  caixa.innerHTML = '<b>' + T('Paraná ● × Etendeka ◆ (redes neurais)', 'Paraná ● × Etendeka ◆ (neural networks)') + '</b>'
+    + linha(bola(0) + losango(2), 'SOM1 Pitanga, Urubici ↔ Khumib (SOM3) · ' + C.redes['3-1'] + '%')
+    + linha(bola(2) + losango(5), 'SOM3 Gramado, Esmeralda ↔ Tafelberg (SOM6) · ' + C.redes['6-3'] + '%')
+    + linha(bola(3) + losango(3), T('SOM4 primitivo ↔ SOM4 · ', 'SOM4 primitive ↔ SOM4 · ') + C.redes['4-4'] + T('% (fraca)', '% (weak)'))
+    + linha(bola(1), T('SOM2 Paranapanema: sem equivalente', 'SOM2 Paranapanema: no match'))
+    + linha(losango(4) + losango(1) + losango(0), T('SOM5, 2 e 1 da Etendeka: quase sem par no Paraná', 'Etendeka SOM5, 2 and 1: hardly any match in Paraná'))
+    + '<div class="fonte">' + T('Resultado exploratório. Paraná: banco GQMC. Etendeka: Owen-Smith et al. (2021), CC BY-SA 4.0. Amostras de ~134 Ma.',
+      'Exploratory result. Paraná: GQMC database. Etendeka: Owen-Smith et al. (2021), CC BY-SA 4.0. Samples are ~134 Ma old.') + '</div>';
+}
+function ligarCorrelacao(v) {
+  corr = v;
+  if (v) {
+    tocar(false); idade = 134; zoomAntes = zoom; zoom = 3.2;
+    seguir = true; document.getElementById('seguir').classList.add('on');
+  } else zoom = zoomAntes;
+  sujo = true;
+}
+document.getElementById('corr').onclick = () => ligarCorrelacao(!corr);
 
 // ------------------------------------------------------------ controles
 const botoes = PARADAS.map(([a, rotulo]) => {
@@ -174,7 +249,7 @@ document.getElementById('play').onclick = () => tocar(!tocando);
 document.getElementById('tempo').oninput = e => { tocar(false); idade = D.max - e.target.value; sujo = true; };
 document.getElementById('vel').onchange = e => vel = +e.target.value;
 document.getElementById('seguir').onclick = e => { seguir = !seguir; e.target.classList.toggle('on', seguir); sujo = true; };
-const aproximar = f => { zoom = Math.min(Math.max(zoom * f, 0.8), 6); sujo = true; };
+const aproximar = f => { zoom = Math.min(Math.max(zoom * f, 0.8), corr ? 12 : 6); sujo = true; };
 document.getElementById('mais').onclick = () => aproximar(1.25);
 document.getElementById('menos').onclick = () => aproximar(0.8);
 cv.addEventListener('wheel', e => { e.preventDefault(); aproximar(e.deltaY < 0 ? 1.12 : 1 / 1.12); }, {passive: false});
@@ -217,7 +292,8 @@ function quadro(agora) {
 tamanho();
 const pedido = parseFloat(new URLSearchParams(location.search).get('ma'));
 if (Number.isFinite(pedido)) idade = Math.min(Math.max(pedido, 0), D.max);
-else setTimeout(() => tocar(true), 1500);
+else setTimeout(() => { if (!corr) tocar(true); }, 1500);
+if (new URLSearchParams(location.search).get('correlacao') === '1') ligarCorrelacao(true);
 window.__reg = {ir: a => { tocar(false); idade = a; desenhar(); }, tocar, onde: (n, a) => latLon(local(n, a))};
 requestAnimationFrame(quadro);
 </script></body></html>

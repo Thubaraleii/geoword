@@ -72,9 +72,26 @@ for nome, (lat, lon) in LOCAIS.items():
     pid = next(i for poli, i in estaticos if poli.is_point_in_polygon(g.PointOnSphere(lat, lon)))
     locais[nome] = dict(placa=pid, p=[round(c, 6) for c in g.PointOnSphere(lat, lon).to_xyz()])
 
+# camada de correlacao Parana-Etendeka: posicao e grupo de cada local (correlacao.json)
+def no_modelo(lat, lon):
+    """(placa, vetor) do ponto, ou None se cair fora dos poligonos estaticos."""
+    ponto = g.PointOnSphere(lat, lon)
+    pid = next((i for poli, i in estaticos if poli.is_point_in_polygon(ponto)), None)
+    return None if pid is None else (pid, [round(c, 5) for c in ponto.to_xyz()])
+
+
+corr = json.loads((AQUI / "correlacao.json").read_text(encoding="utf-8"))
+for rede in ("parana", "etendeka"):
+    achados = ((no_modelo(lat, lon), grupo) for lat, lon, grupo in corr[rede])
+    corr[rede] = [[m[0], *m[1], grupo] for m, grupo in achados if m]
+for lig in corr["ligacoes"]:
+    (lig["placa"], lig["de"]), (lig["placa2"], lig["para"]) = no_modelo(*lig["de"]), no_modelo(*lig["para"])
+corr["divisa"] = [[round(c, 5) for c in g.PointOnSphere(corr["divisa"], float(lon)).to_xyz()] for lon in np.linspace(12.3, 15.0, 20)]
+placas_corr = {p[0] for rede in ("parana", "etendeka") for p in corr[rede]} | {l[k] for l in corr["ligacoes"] for k in ("placa", "placa2")}
+
 idades = list(range(0, IDADE_MAX + 1, PASSO))
 rotacoes = {}
-for pid in sorted({c[0] for c in continentes + costas} | {v["placa"] for v in locais.values()}):
+for pid in sorted({c[0] for c in continentes + costas} | {v["placa"] for v in locais.values()} | placas_corr):
     q = []
     for a in idades:
         r = rm.get_rotation(float(a), pid, anchor_plate_id=0, use_identity_for_missing_plate_ids=False)
@@ -87,7 +104,7 @@ for pid in sorted({c[0] for c in continentes + costas} | {v["placa"] for v in lo
         q.append([round(float(v), 5) for v in (np.cos(ang / 2), x * s, y * s, z * s)])
     rotacoes[pid] = q
 
-dados = dict(passo=PASSO, max=IDADE_MAX, continentes=continentes, costas=costas, rotacoes=rotacoes, locais=locais)
+dados = dict(passo=PASSO, max=IDADE_MAX, continentes=continentes, costas=costas, rotacoes=rotacoes, locais=locais, corr=corr)
 pagina = (AQUI / "modelo_pagina.html").read_text(encoding="utf-8").replace("__DADOS__", json.dumps(dados, separators=(",", ":")))
 SAIDA = AQUI / "reconstrucao_regional.html"
 SAIDA.write_text(pagina, encoding="utf-8")

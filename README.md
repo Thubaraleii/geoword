@@ -6,6 +6,10 @@ Mapa animado que mostra onde estava Taió (SC) de 300 milhões de anos até hoje
 
 No [3D regional (panorama)](https://thubaraleii.github.io/PANORAMA/panorama_3d_taio.html), é o botão **Paleomapa**.
 
+## Correlação Paraná–Etendeka (exploratória)
+
+O botão **Correlação** (ou `?correlacao=1` no endereço) mostra, a 134 Ma, os locais de amostras do Paraná e da Etendeka coloridos pelos grupos de duas redes neurais (SOM): a do projeto e a de Owen-Smith et al. (2021). As amostras da Etendeka foram classificadas pela rede do Paraná; a porcentagem na legenda é a parcela de cada grupo deles que cai no grupo ligado. Nas linhas, é a parcela das amostras de lá cuja amostra mais parecida do Paraná é do magmatipo ligado (para Tafelberg, Gramado ou Esmeralda). Diferenças entre laboratórios não foram calibradas. Os dados da camada estão em `correlacao.json` (só posição e grupo).
+
 ## Momentos marcados
 
 | Momento | Idade usada | Latitude de Taió no modelo |
@@ -38,6 +42,7 @@ Abrir `reconstrucao_regional.html` no navegador. É um arquivo autônomo (cerca 
 |---|---|
 | `gerar_regional.py` | Lê o modelo e monta a página |
 | `modelo_pagina.html` | Molde da página (desenho e controles) |
+| `correlacao.json` | Dados da camada de correlação |
 | `reconstrucao_regional.html` | Produto gerado |
 | `index.html` | Redireciona para o produto |
 
@@ -50,7 +55,7 @@ Abrir `reconstrucao_regional.html` no navegador. É um arquivo autônomo (cerca 
 
 ## Licença e uso
 
-Código: MIT. Produtos gerados (página e figuras): CC BY 4.0, com atribuição ao autor. O modelo de placas é de Merdith et al. (2021), CC BY 4.0. O material é interpretativo, fornecido “como está”.
+Código: MIT. Produtos gerados (página e figuras): CC BY 4.0, com atribuição ao autor; `correlacao.json` e a camada de correlação, CC BY-SA 4.0. O modelo de placas é de Merdith et al. (2021), CC BY 4.0. O material é interpretativo, fornecido “como está”.
 
 Bibliotecas e ferramentas de terceiros, com suas licenças: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
@@ -59,6 +64,9 @@ Bibliotecas e ferramentas de terceiros, com suas licenças: [`THIRD_PARTY_NOTICE
 | Fonte | Uso | Termos |
 |---|---|---|
 | Merdith et al. (2021), modelo de placas v1.2.4 | Rotações, contornos de continentes e costas | CC BY 4.0 — Zenodo 10.5281/zenodo.13635864 |
+| Owen-Smith et al. (2021), *S. Afr. J. Geol.* 124(2), 481–498, material suplementar | Amostras da Etendeka na correlação | CC BY-SA 4.0 — Zenodo 10.25131/sajg.124.0034.sup-mat |
+| Banco geoquímico GQMC (planilha GQMC_PICC; autor do arquivo: Valdecir de Assis Janasi) | Amostras do Paraná na correlação | Publicados só posição e grupo |
+| Peate et al. (1992); Marsh et al. (2001); Rossetti et al. (2021) | Correlações entre magmatipos | Citação |
 
 ## Como citar
 
