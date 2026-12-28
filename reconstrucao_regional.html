@@ -203,7 +203,8 @@ function desenhar() {
   const naParada = Math.abs(idade - PARADAS[k][0]) <= 3;
   document.getElementById('qt').textContent = naParada ? PARADAS[k][2] : TRAJETOS[k][0];
   document.getElementById('qd').textContent = naParada ? PARADAS[k][3] : TRAJETOS[k][1];
-  botoes.forEach((b, i) => b.classList.toggle('on', i === k));
+  const noAtalho = atalhos.map(([b, a]) => { const on = prov && Math.abs(idade - a) <= 3; b.classList.toggle('on', on); return on; }).some(Boolean);
+  botoes.forEach((b, i) => b.classList.toggle('on', !noAtalho && i === k));
   document.getElementById('tempo').value = D.max - idade;
 }
 
@@ -420,6 +421,10 @@ document.getElementById('prov').onclick = () => ligarProvincia(!prov);
 const botoes = PARADAS.map(([a, rotulo]) => {
   const b = document.createElement('button'); b.textContent = rotulo; document.getElementById('paradas').appendChild(b);
   b.onclick = () => { tocar(false); idade = a; sujo = true; }; return b;
+});
+const atalhos = [[201, 'CAMP'], [134, 'Paraná–Etendeka']].map(([a, rotulo]) => {     // momentos das províncias: ligam a camada Província
+  const b = document.createElement('button'); b.textContent = rotulo; document.getElementById('paradas').appendChild(b);
+  b.onclick = () => { tocar(false); if (!prov) ligarProvincia(true); idade = a; sujo = true; }; return [b, a];
 });
 function tocar(v) {
   if (v && idade <= 0) idade = D.max;
