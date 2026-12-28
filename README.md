@@ -12,9 +12,13 @@ O botão **Correlação** (ou `?correlacao=1` no endereço) mostra, a 134 Ma, os
 
 ## Província Paraná–Etendeka (exposição, diques e acervo máfico)
 
-O botão **Província** (ou `?provincia=1`) mostra, junto com as placas girando, a exposição atual do Serra Geral no Brasil (CPRM, 328 mil km² das unidades Pitanga, Paranapanema, Esmeralda, Torres, Chapecó, Jaguarão e indivisa), os diques (483 traços: Bacia do Paraná e Mapa Geológico do Brasil 1:2,5 M) e **todas as amostras máficas e ultramáficas do acervo GEOROC no Atlântico Sul e Norte** (28.680 análises em 5.977 locais, de idades variadas, um ponto por local). As que ficam perto da província ou das amostras do comparativo aparecem em cor cheia; as demais, apagadas. Círculo = vulcânica máfica, quadrado = intrusiva máfica (dolerito, gabro, norito), triângulo = ultramáfica (podem ser xenólitos do manto). Pode ficar ligado junto com a Correlação.
+O botão **Província** (ou `?provincia=1`) mostra, junto com as placas girando: a exposição atual do Serra Geral (CPRM no Brasil, unidades Pitanga, Paranapanema, Esmeralda, Torres, Chapecó, Palmas, Jaguarão e indivisa; GLiM nas áreas ligadas a ela fora da cobertura da CPRM, como Argentina, Paraguai e Uruguai, e na Etendeka), os corpos intrusivos básicos próximos (GLiM), os diques (483 traços da Bacia do Paraná e do Mapa Geológico do Brasil 1:2,5 M) e **todas as amostras máficas e ultramáficas do acervo GEOROC no Atlântico Sul e Norte** (28.680 análises em 5.977 locais, de idades variadas, um ponto por local). As que ficam perto da província ou das amostras do comparativo aparecem em cor cheia; as demais, apagadas.
 
-Limites, ditos na própria legenda: a exposição e os diques cobrem só o Brasil. Argentina, Paraguai, Uruguai e a Etendeka ainda não têm polígono, porque o único vetor disponível (GLiM) não declara licença de redistribuição. As amostras não são todas da província e não têm a mesma idade: o ponto marca onde a rocha foi coletada, não a idade do magmatismo. Contornos de hoje, girados com as placas (não são as costas da época).
+- **Legenda:** cada linha liga e desliga a camada; os botões Atlântico Norte e Atlântico Sul filtram pela latitude de hoje (o Sul inclui exposição e diques). O "?" abre as fontes e os avisos.
+- **Pop-up:** tocar num ponto mostra o tipo (vulcânica máfica, intrusiva máfica, ultramáfica), a posição de hoje, o número de análises e as rochas do local.
+- Pode ficar ligado junto com a Correlação.
+
+Limites: as amostras não são todas da província e não têm a mesma idade (o ponto marca onde a rocha foi coletada, não a idade do magmatismo); idade e referência original de cada análise não vêm nesta camada. A exposição é a mapeada, bem menor que a área total da província na literatura. Os diques da Etendeka (enxame da Skeleton Coast) ainda não estão: virão de McMaster et al. (2019). Contornos de hoje, girados com as placas (não são as costas da época).
 
 Dados: `montar_provincia.py` gera `provincia.json` (só leitura das fontes); `gerar_regional.py` atribui a placa a cada peça.
 
@@ -77,6 +81,7 @@ Bibliotecas e ferramentas de terceiros, com suas licenças: [`THIRD_PARTY_NOTICE
 | Owen-Smith et al. (2021), *S. Afr. J. Geol.* 124(2), 481–498, material suplementar | Amostras da Etendeka na correlação | CC BY-SA 4.0 — Zenodo 10.25131/sajg.124.0034.sup-mat |
 | Banco geoquímico GQMC (planilha GQMC_PICC; autor do arquivo: Valdecir de Assis Janasi) | Amostras do Paraná na correlação | Publicados só posição e grupo |
 | CPRM/SGB — Geologia da Bacia do Paraná (litologia e estruturas) e Mapa Geológico do Brasil 1:2.500.000 | Exposição do Serra Geral e diques na camada Província | Dados abertos CPRM/SGB — citar a fonte |
+| GLiM — Hartmann e Moosdorf (2012), *Geochem. Geophys. Geosyst.* 13, Q12004 (vetor LiMW_GIS 2015) | Exposição fora da cobertura da CPRM e corpos intrusivos básicos | Uso informado como gratuito pelo responsável do projeto; o vetor não traz licença explícita (confirmar antes de redistribuir o arquivo original; aqui só vão polígonos simplificados) |
 | GEOROC (Universidade de Göttingen), DOI 10.25625/2JETOA, versão 15 (2026-09), e as referências originais de cada análise | Amostras máficas e ultramáficas do Atlântico | CC BY-SA 4.0 |
 | Peate et al. (1992); Marsh et al. (2001); Rossetti et al. (2021) | Correlações entre magmatipos | Citação |
 

@@ -112,15 +112,20 @@ for linha in prov["diques"]:
         prov_diq.append([pid, vetores(linha)])
 prov_amo = []
 sem_placa = 0
-for lat, lon, t, perto, n in prov["amostras"]:
+for lat, lon, t, perto, n, det in prov["amostras"]:
     m = no_modelo(lat, lon)
     if m:
-        prov_amo.append([m[0], *m[1], t, perto, n])
+        prov_amo.append([m[0], *m[1], t, perto, n, det, lat, lon])
     else:
         sem_placa += 1                       # fora dos poligonos estaticos do modelo (crosta oceanica): nao da para girar
 print(f"amostras da provincia: {len(prov_amo)} com placa, {sem_placa} sem placa (ficam de fora)")
-placas_prov = {p[0] for p in prov_exp} | {p[0] for p in prov_diq} | {p[0] for p in prov_amo}
-prov = dict(exposicao=prov_exp, diques=prov_diq, amostras=prov_amo, meta=prov["meta"])
+prov_int = []
+for aneis in prov["intrusivos"]:
+    pid = placa_de(*aneis[0][len(aneis[0]) // 2][::-1])
+    if pid is not None:
+        prov_int.append([pid, [vetores(a) for a in aneis]])
+placas_prov = {p[0] for p in prov_exp} | {p[0] for p in prov_int} | {p[0] for p in prov_diq} | {p[0] for p in prov_amo}
+prov = dict(exposicao=prov_exp, intrusivos=prov_int, diques=prov_diq, amostras=prov_amo, nomes=prov["nomes"], meta=prov["meta"])
 
 idades = list(range(0, IDADE_MAX + 1, PASSO))
 rotacoes = {}

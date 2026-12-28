@@ -49,7 +49,14 @@ body.claro #idade { color:#0a7fa3; }
  #onde { font-size:14px; margin:4px 0 8px; font-variant-numeric:tabular-nums; }
  #quadro b { display:block; font-size:13px; } #qd { color:#c3d0dd; font-size:12px; }
  #legenda { right:12px; bottom:12px; max-width:min(300px, calc(100% - 24px)); font-size:12px; }
- #leg-corr { font-size:11px; } #leg-corr b { display:block; margin-bottom:4px; } #leg-corr i { flex-basis:11px; height:11px; } #leg-corr .fonte { color:#c3d0dd; margin-top:5px; font-size:10px; } #leg-prov { font-size:11px; } #leg-prov b { display:block; margin-bottom:4px; } #leg-prov i { flex:0 0 12px; height:12px; } #leg-prov .fonte { color:#c3d0dd; margin-top:5px; font-size:10px; } [hidden] { display:none !important; }
+ #leg-corr { font-size:11px; } #leg-corr b { display:block; margin-bottom:4px; } #leg-corr i { flex-basis:11px; height:11px; } #leg-corr .fonte { color:#c3d0dd; margin-top:5px; font-size:10px; } #leg-prov { font-size:11px; } #leg-prov b { display:block; margin-bottom:4px; } #leg-prov i { flex:0 0 12px; height:12px; } #leg-prov .fonte { color:#c3d0dd; margin-top:5px; font-size:10px; } #leg-corr .cab, #leg-prov .cab { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:2px; } #leg-corr .cab b, #leg-prov .cab b { margin:0; }
+ .ajuda { flex:0 0 28px; width:28px; height:28px; border-radius:50%; border:1px solid #8fa3b8; background:transparent; color:inherit; font:700 13px inherit; cursor:pointer; } .ajuda.on { background:#8fa3b8; color:#071729; }
+ #leg-prov .lin { width:100%; min-height:28px; margin:0; padding:2px 4px; background:none; border:0; border-radius:6px; color:inherit; font:inherit; text-align:left; cursor:pointer; } #leg-prov .lin:hover { background:rgba(143,163,184,.18); } #leg-prov .lin.off { opacity:.4; } #leg-prov .lin.off span { text-decoration:line-through; }
+ #leg-prov .regs { display:flex; gap:6px; margin:2px 0 4px; } #leg-prov .reg { flex:1; width:auto; border:1px solid #8fa3b8; justify-content:center; text-align:center; font-size:11px; } #leg-prov .reg:not(.off) { background:rgba(143,163,184,.28); }
+ #leg-prov .dica { color:#8fa3b8; font-size:10px; margin-top:3px; }
+ #pop { position:fixed; z-index:20; max-width:260px; padding:10px 12px; border:1px solid #8fa3b8; border-radius:10px; background:rgba(7,23,41,.96); color:#e6eef7; font-size:12px; box-shadow:0 4px 18px rgba(0,0,0,.5); } #pop b { display:block; margin-bottom:3px; padding-right:26px; } #pop ul { margin:2px 0 4px 16px; padding:0; } #pop .fonte { color:#c3d0dd; font-size:10px; margin-top:5px; }
+ #pop .x { position:absolute; top:2px; right:2px; width:28px; height:28px; border:0; background:none; color:inherit; font-size:18px; cursor:pointer; } body.claro #pop { background:rgba(255,255,255,.97); color:#071729; } body.claro #pop .fonte { color:#3a4a5c; }
+ [hidden] { display:none !important; }
  .i { display:flex; gap:8px; align-items:center; margin:3px 0; } .i i { flex:0 0 14px; height:14px; border-radius:3px; }
  #aviso { font-size:11px; color:#c3d0dd; margin-top:7px; border-top:1px solid #24486b; padding-top:6px; }
  @media (max-width:700px) { #aviso { display:none; } #quadro { padding:7px 10px; } #idade { font-size:22px; } #onde { margin:2px 0 4px; font-size:12px; } #legenda { padding:6px 10px; font-size:11px; } .g span { display:none; } }
@@ -73,6 +80,7 @@ body.claro #idade { color:#0a7fa3; }
   </div>
   <div id="leg-corr" class="noi18n" hidden></div>
   <div id="leg-prov" class="noi18n" hidden></div>
+  <div id="pop" class="noi18n" hidden></div>
   <div id="aviso">Modelo de placas de Merdith et al. (2021), CC BY 4.0. Os contornos são os de hoje girados junto com as placas: <b>não são as costas nem os mares da época</b>. A latitude é mais confiável que a longitude, e a incerteza cresce com a idade. Idades das unidades aproximadas.</div>
  </div>
 </div>
@@ -170,6 +178,7 @@ const ATLANTICO = ida => {             // centro do Atlântico: ponto de hoje (3
   const q = rotacao(201, ida); return latLon(q ? girar(q, vetor(3, -25)) : vetor(3, -25));
 };
 function desenhar() {
+  if (popInfo && popInfo.idade !== idade) fecharPop();
   const taio = local('taio', idade), eten = local('etendeka', idade);
   if (seguir) { const [la, lo] = latLon(taio); centro = corr ? [la - 4, lo + 4] : prov ? ATLANTICO(idade) : [la - 6, lo + 14]; }
   base();
@@ -240,11 +249,14 @@ function camada() {
 // ------------------------------------------------------------ província Paraná–Etendeka (botão "Província")
 const P = D.prov;
 const vet = c => { const p = []; for (let i = 0; i < c.length; i += 3) p.push(norm([c[i], c[i + 1], c[i + 2]])); return p; };
-const PEXP = P.exposicao.map(([placa, aneis]) => ({placa, aneis: aneis.map(vet)})), PDIQ = P.diques.map(([placa, c]) => ({placa, p: vet(c)}));
-function provincia() {
-  const rot = {}, R_ = p => p in rot ? rot[p] : (rot[p] = rotacao(p, idade));
-  cx.fillStyle = 'rgba(196,92,24,.62)'; cx.strokeStyle = 'rgba(150,62,10,.95)'; cx.lineWidth = 0.9;
-  for (const f of PEXP) {
+const PEXP = P.exposicao.map(([placa, aneis]) => ({placa, aneis: aneis.map(vet)})), PINT = P.intrusivos.map(([placa, aneis]) => ({placa, aneis: aneis.map(vet)}));
+const PDIQ = P.diques.map(([placa, c]) => ({placa, p: vet(c)}));
+const vis = {expo: true, intr: true, diq: true, v: true, i: true, u: true, N: true, S: true};   // N/S: Atlântico Norte e Sul (latitude de hoje)      // o que a legenda deixa ligado
+const ajuda = {corr: false, prov: false};                                         // "?" aberto
+let acertos = [], popInfo = null;
+function poligonos2(lista, R_, fundo, linha) {
+  cx.fillStyle = fundo; cx.strokeStyle = linha; cx.lineWidth = 0.9;
+  for (const f of lista) {
     const q = R_(f.placa); if (!q) continue;
     let ve = false; cx.beginPath();
     for (const anel of f.aneis) {
@@ -253,29 +265,64 @@ function provincia() {
     }
     if (ve) { cx.fill('evenodd'); cx.stroke(); }
   }
-  cx.strokeStyle = '#ff4d4d'; cx.lineWidth = 1.1; cx.beginPath();
-  for (const f of PDIQ) {
-    const q = R_(f.placa); if (!q) continue;
-    let aberto = false;
-    for (const v of f.p) { const p = proj(girar(q, v)); if (p[2] <= 0) { aberto = false; continue; } aberto ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); aberto = true; }
+}
+function provincia() {
+  const rot = {}, R_ = p => p in rot ? rot[p] : (rot[p] = rotacao(p, idade));
+  if (vis.S && vis.expo) poligonos2(PEXP, R_, 'rgba(196,92,24,.62)', 'rgba(150,62,10,.95)');
+  if (vis.S && vis.intr) poligonos2(PINT, R_, 'rgba(255,210,63,.55)', 'rgba(255,210,63,.95)');
+  if (vis.S && vis.diq) {
+    cx.strokeStyle = '#ff4d4d'; cx.lineWidth = 1.1; cx.beginPath();
+    for (const f of PDIQ) {
+      const q = R_(f.placa); if (!q) continue;
+      let aberto = false;
+      for (const v of f.p) { const p = proj(girar(q, v)); if (p[2] <= 0) { aberto = false; continue; } aberto ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); aberto = true; }
+    }
+    cx.stroke();
   }
-  cx.stroke();
-  cx.lineWidth = 0.7; cx.strokeStyle = 'rgba(7,23,41,.85)';
-  for (const [placa, x, y, z, t, perto] of P.amostras) {
-    const q = R_(placa); if (!q) continue;
-    const p = proj(girar(q, [x, y, z])); if (p[2] <= 0) continue;
+  cx.lineWidth = 0.7; cx.strokeStyle = 'rgba(7,23,41,.85)'; acertos = [];
+  P.amostras.forEach((a, k) => {
+    const [placa, x, y, z, t, perto] = a;
+    if (!vis[t] || !vis[a[8] >= 0 ? 'N' : 'S']) return;
+    const q = R_(placa); if (!q) return;
+    const p = proj(girar(q, [x, y, z])); if (p[2] <= 0) return;
+    acertos.push([p[0], p[1], k]);
     cx.globalAlpha = perto ? 1 : 0.55; cx.beginPath();
     if (t === 'v') { cx.arc(p[0], p[1], 2.3, 0, 7); cx.fillStyle = '#6ee7b7'; }
     else if (t === 'i') { cx.rect(p[0] - 2.8, p[1] - 2.8, 5.6, 5.6); cx.fillStyle = '#ffd23f'; }
     else { cx.moveTo(p[0], p[1] - 3.8); cx.lineTo(p[0] + 3.4, p[1] + 2.6); cx.lineTo(p[0] - 3.4, p[1] + 2.6); cx.closePath(); cx.fillStyle = '#d86bff'; }
     cx.fill(); cx.stroke();
-  }
+  });
   cx.globalAlpha = 1;
 }
+// pop-up de cada ponto (clique): rochas do local, número de análises, posição de hoje e situação
+const ROCHA_PT = {'basalt': 'Basalto', 'alkali basalt': 'Basalto alcalino', 'tholeiitic basalt': 'Basalto toleítico', 'transitional basalt': 'Basalto transicional',
+  'subalkali basalt': 'Basalto subalcalino', 'calc-alkali basalt': 'Basalto cálcio-alcalino', 'basanite': 'Basanito', 'trachybasalt': 'Traquibasalto',
+  'picrobasalt': 'Picrobasalto', 'ankaramite': 'Ankaramito', 'dolerite': 'Dolerito', 'gabbro': 'Gabro', 'gabbronorite': 'Gabronorito', 'norite': 'Norito',
+  'peridotite': 'Peridotito', 'dunite': 'Dunito', 'pyroxenite': 'Piroxenito', 'komatiite': 'Komatiito', 'lherzolite': 'Lherzolito', 'harzburgite': 'Harzburgito',
+  'wehrlite': 'Wehrlito', 'websterite': 'Websterito', 'picrite': 'Picrito'};
+function fecharPop() { const e = document.getElementById('pop'); if (e) e.hidden = true; popInfo = null; }
+function abrirPop(k, x, y) {
+  const a = P.amostras[k], [, , , , t, perto, n, det, la, lo] = a, nf = v => v.toLocaleString(T('pt-BR', 'en-US'));
+  const tipo = {v: T('Vulcânica máfica', 'Mafic volcanic'), i: T('Intrusiva máfica', 'Mafic intrusive'), u: T('Ultramáfica (pode ser xenólito do manto)', 'Ultramafic (may be a mantle xenolith)')}[t];
+  const cor = {v: '#6ee7b7', i: '#ffd23f', u: '#d86bff'}[t];
+  const rochas = det.map(([i, c]) => '<li>' + (ingles() ? P.nomes[i] : (ROCHA_PT[P.nomes[i].toLowerCase()] || P.nomes[i])) + ' · ' + nf(c) + '</li>').join('');
+  const h = (la < 0 ? -la + '° S' : la + '° N') + ', ' + (lo < 0 ? -lo + '° O' : lo + '° L');
+  const e = document.getElementById('pop');
+  e.innerHTML = '<button class="x" aria-label="' + T('Fechar', 'Close') + '">×</button><b style="color:' + cor + '">' + tipo + '</b>'
+    + '<div>' + T('Local de coleta (posição de hoje): ', 'Sampling site (present-day position): ') + h + '</div>'
+    + '<div>' + nf(n) + T(' análise' + (n > 1 ? 's' : '') + ' neste local; rochas:', ' analys' + (n > 1 ? 'es' : 'is') + ' at this site; rocks:') + '</div><ul>' + rochas + '</ul>'
+    + '<div>' + (perto ? T('Perto da província Paraná–Etendeka.', 'Close to the Paraná–Etendeka province.') : T('Longe da província (fora da zona de destaque).', 'Far from the province (outside the highlighted zone).')) + '</div>'
+    + '<div class="fonte">' + T('Fonte: GEOROC, DOI 10.25625/2JETOA (v15). Idade da rocha e referência original não vêm nesta camada.', 'Source: GEOROC, DOI 10.25625/2JETOA (v15). Rock age and original reference are not part of this layer.') + '</div>';
+  e.hidden = false;
+  const w = e.offsetWidth, hh = e.offsetHeight, topo = document.getElementById('barra').offsetHeight;
+  e.style.left = Math.max(8, Math.min(x + 14, innerWidth - w - 8)) + 'px';
+  e.style.top = Math.max(topo + 8, Math.min(y + topo - hh / 2, innerHeight - hh - 8)) + 'px';
+  popInfo = {k, idade};
+}
 function textos() {                     // botões e legendas, em PT ou EN
-  const chave = (ingles() ? 'en' : 'pt') + corr + prov;
+  const chave = (ingles() ? 'en' : 'pt') + corr + prov + JSON.stringify(vis) + JSON.stringify(ajuda);
   if (chave === textoAtual) return;
-  textoAtual = chave;
+  textoAtual = chave; fecharPop();
   for (const [id, ligada, pt, en] of [['corr', corr, 'Correlação', 'Correlation'], ['prov', prov, 'Província', 'Province']]) {
     const b = document.getElementById(id);
     b.textContent = T(pt, en); b.classList.toggle('on', ligada); b.setAttribute('aria-pressed', ligada);
@@ -286,26 +333,34 @@ function textos() {                     // botões e legendas, em PT ou EN
   const bola = i => '<i style="background:' + COR_PR[i] + ';border-radius:50%"></i>';
   const losango = i => '<i style="background:' + COR_ET[i] + ';transform:rotate(45deg) scale(.72);border-radius:0"></i>';
   const linha = (marcas, texto) => '<div class="i">' + marcas + '<span>' + texto + '</span></div>';
-  if (corr) caixa.innerHTML = '<b>' + T('Paraná ● × Etendeka ◆ (redes neurais)', 'Paraná ● × Etendeka ◆ (neural networks)') + '</b>'
+  const cab = (k, titulo) => '<div class="cab"><b>' + titulo + '</b><button class="ajuda' + (ajuda[k] ? ' on' : '') + '" data-aj="' + k + '" aria-pressed="' + ajuda[k]
+    + '" aria-label="' + T('Fontes e avisos', 'Sources and notes') + '">?</button></div>';
+  if (corr) caixa.innerHTML = cab('corr', T('Paraná ● × Etendeka ◆ (redes neurais)', 'Paraná ● × Etendeka ◆ (neural networks)'))
     + linha(bola(0) + losango(2), 'SOM1 Pitanga, Urubici ↔ Khumib (SOM3) · ' + C.redes['3-1'] + '%')
     + linha(bola(2) + losango(5), 'SOM3 Gramado, Esmeralda ↔ Tafelberg (SOM6) · ' + C.redes['6-3'] + '%')
     + linha(bola(3) + losango(3), T('SOM4 primitivo ↔ SOM4 · ', 'SOM4 primitive ↔ SOM4 · ') + C.redes['4-4'] + T('% (fraca)', '% (weak)'))
     + linha(bola(1), T('SOM2 Paranapanema: sem equivalente', 'SOM2 Paranapanema: no match'))
     + linha(losango(4) + losango(1) + losango(0), T('SOM5, 2 e 1 da Etendeka: quase sem par no Paraná', 'Etendeka SOM5, 2 and 1: hardly any match in Paraná'))
-    + '<div class="fonte">' + T('Resultado exploratório. Paraná: banco GQMC. Etendeka: Owen-Smith et al. (2021), CC BY-SA 4.0. Amostras de ~134 Ma.',
-      'Exploratory result. Paraná: GQMC database. Etendeka: Owen-Smith et al. (2021), CC BY-SA 4.0. Samples are ~134 Ma old.') + '</div>';
+    + (ajuda.corr ? '<div class="fonte">' + T('Resultado exploratório. Paraná: banco GQMC. Etendeka: Owen-Smith et al. (2021), CC BY-SA 4.0. Amostras de ~134 Ma.',
+      'Exploratory result. Paraná: GQMC database. Etendeka: Owen-Smith et al. (2021), CC BY-SA 4.0. Samples are ~134 Ma old.') + '</div>' : '');
   const cx2 = document.getElementById('leg-prov');
   cx2.hidden = !prov;
   if (!prov) return;
   const n = t => P.amostras.filter(a => a[4] === t).length, total = P.meta.amostras_total, nf = x => x.toLocaleString(T('pt-BR', 'en-US'));
-  cx2.innerHTML = '<b>' + T('Província Paraná–Etendeka', 'Paraná–Etendeka Province') + '</b>'
-    + linha('<i style="background:rgba(196,92,24,.8);border:1px solid #963e0a"></i>', T('Exposição do Serra Geral no Brasil (CPRM) · ', 'Serra Geral outcrop in Brazil (CPRM) · ') + nf(P.meta.area_km2) + ' km²')
-    + linha('<i style="height:3px;margin:5px 0;background:#ff4d4d;border-radius:0"></i>', T('Diques (CPRM) · ', 'Dykes (CPRM) · ') + nf(P.diques.length))
-    + linha('<i style="background:#6ee7b7;border-radius:50%"></i>', T('Vulcânicas máficas (locais) · ', 'Mafic volcanics (sites) · ') + nf(n('v')))
-    + linha('<i style="background:#ffd23f;border-radius:1px"></i>', T('Intrusivas máficas: dolerito, gabro, norito · ', 'Mafic intrusives: dolerite, gabbro, norite · ') + nf(n('i')))
-    + linha('<i style="background:#d86bff;clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0"></i>', T('Ultramáficas (podem ser xenólitos do manto) · ', 'Ultramafic (may be mantle xenoliths) · ') + nf(n('u')))
-    + '<div class="fonte">' + T('Todas as máficas e ultramáficas do acervo GEOROC no Atlântico, de idades diversas, um ponto por local (' + nf(total) + ' análises em ' + nf(P.amostras.length) + ' locais); as longe da província ficam mais apagadas. GEOROC, DOI 10.25625/2JETOA (v15), CC BY-SA 4.0. Exposição e diques: CPRM/SGB, só no Brasil; Argentina, Paraguai, Uruguai e Etendeka ainda sem polígono (sem dado publicável). Contornos de hoje, girados com as placas.',
-      'All mafic and ultramafic samples of the GEOROC collection in the Atlantic, of mixed ages, one point per site (' + nf(total) + ' analyses at ' + nf(P.amostras.length) + ' sites); those far from the province are dimmed. GEOROC, DOI 10.25625/2JETOA (v15), CC BY-SA 4.0. Outcrop and dykes: CPRM/SGB, Brazil only; Argentina, Paraguay, Uruguay and Etendeka have no polygon yet (no publishable data). Present-day outlines, rotated with the plates.') + '</div>';
+  const lin = (k, marcas, texto) => '<button class="i lin' + (vis[k] ? '' : ' off') + '" data-k="' + k + '" aria-pressed="' + vis[k] + '">' + marcas + '<span>' + texto + '</span></button>';
+  const nr = h => P.amostras.filter(a => (a[8] >= 0) === h).length;
+  const reg = (k, pt, en, num) => '<button class="reg lin' + (vis[k] ? '' : ' off') + '" data-k="' + k + '" aria-pressed="' + vis[k] + '">' + T(pt, en) + ' · ' + nf(num) + '</button>';
+  cx2.innerHTML = cab('prov', T('Província Paraná–Etendeka', 'Paraná–Etendeka Province'))
+    + '<div class="regs">' + reg('N', 'Atlântico Norte', 'North Atlantic', nr(true)) + reg('S', 'Atlântico Sul', 'South Atlantic', nr(false)) + '</div>'
+    + lin('expo', '<i style="background:rgba(196,92,24,.8);border:1px solid #963e0a"></i>', T('Exposição do Serra Geral · ', 'Serra Geral outcrop · ') + nf(P.meta.area_km2) + ' km²')
+    + lin('intr', '<i style="background:rgba(255,210,63,.6);border:1px solid #ffd23f"></i>', T('Corpos intrusivos básicos (GLiM) · ', 'Basic intrusive bodies (GLiM) · ') + nf(P.meta.n_intrusivos))
+    + lin('diq', '<i style="height:3px;margin:5px 0;background:#ff4d4d;border-radius:0"></i>', T('Diques (CPRM) · ', 'Dykes (CPRM) · ') + nf(P.diques.length))
+    + lin('v', '<i style="background:#6ee7b7;border-radius:50%"></i>', T('Vulcânicas máficas · ', 'Mafic volcanics · ') + nf(n('v')))
+    + lin('i', '<i style="background:#ffd23f;border-radius:1px"></i>', T('Intrusivas máficas · ', 'Mafic intrusives · ') + nf(n('i')))
+    + lin('u', '<i style="background:#d86bff;clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0"></i>', T('Ultramáficas · ', 'Ultramafic · ') + nf(n('u')))
+    + '<div class="dica">' + T('Toque numa linha para ocultar; toque num ponto para ver o local. Norte/Sul filtra pela latitude de hoje (o Sul inclui a exposição e os diques).', 'Tap a row to hide it; tap a point to see its site. North/South filters by present-day latitude (South includes the outcrop and dykes).') + '</div>'
+    + (ajuda.prov ? '<div class="fonte">' + T('Pontos: todas as máficas e ultramáficas do acervo GEOROC no Atlântico, de idades diversas, um por local (' + nf(total) + ' análises em ' + nf(P.amostras.length) + ' locais); as longe da província ficam mais apagadas. Vulcânicas: basalto e afins; intrusivas: dolerito, gabro, norito; ultramáficas podem ser xenólitos do manto. GEOROC, DOI 10.25625/2JETOA (v15), CC BY-SA 4.0. Exposição: CPRM/SGB no Brasil e GLiM (Hartmann e Moosdorf, 2012) nas demais áreas e na Etendeka; corpos intrusivos: GLiM; diques: CPRM/SGB. Contornos de hoje, girados com as placas.',
+      'Points: all mafic and ultramafic samples of the GEOROC collection in the Atlantic, of mixed ages, one per site (' + nf(total) + ' analyses at ' + nf(P.amostras.length) + ' sites); those far from the province are dimmed. Volcanics: basalt and similar; intrusives: dolerite, gabbro, norite; ultramafics may be mantle xenoliths. GEOROC, DOI 10.25625/2JETOA (v15), CC BY-SA 4.0. Outcrop: CPRM/SGB in Brazil and GLiM (Hartmann and Moosdorf, 2012) elsewhere and in the Etendeka; intrusive bodies: GLiM; dykes: CPRM/SGB. Present-day outlines, rotated with the plates.') + '</div>' : '');
 }
 function entrarModo(antes) {            // vale para os dois botões de camada
   if (modoCamada() && !antes) {
@@ -341,11 +396,28 @@ document.getElementById('mais').onclick = () => aproximar(1.25);
 document.getElementById('menos').onclick = () => aproximar(0.8);
 cv.addEventListener('wheel', e => { e.preventDefault(); aproximar(e.deltaY < 0 ? 1.12 : 1 / 1.12); }, {passive: false});
 let arrasto = null;
-cv.onpointerdown = e => { arrasto = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); };
-cv.onpointerup = cv.onpointercancel = () => arrasto = null;
+let inicio = null;
+cv.onpointerdown = e => { arrasto = inicio = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); };
+cv.onpointerup = e => {
+  arrasto = null;
+  if (!inicio || Math.hypot(e.clientX - inicio[0], e.clientY - inicio[1]) > 5 || !(prov && idade <= 134.5)) { inicio = null; return; }
+  inicio = null;
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  let melhor = null, d2 = 11 * 11;
+  for (const a of acertos) { const d = (a[0] - x) ** 2 + (a[1] - y) ** 2; if (d <= d2) { d2 = d; melhor = a; } }
+  melhor ? abrirPop(melhor[2], e.clientX, e.clientY - r.top) : fecharPop();
+};
+cv.onpointercancel = () => { arrasto = inicio = null; };
+document.getElementById('legenda').addEventListener('click', e => {
+  const l = e.target.closest('.lin'), q = e.target.closest('.ajuda');
+  if (l) vis[l.dataset.k] = !vis[l.dataset.k]; else if (q) ajuda[q.dataset.aj] = !ajuda[q.dataset.aj]; else return;
+  sujo = true;
+});
+document.getElementById('pop').addEventListener('click', e => { if (e.target.closest('.x')) fecharPop(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') fecharPop(); });
 cv.onpointermove = e => {
   if (!arrasto) return;
-  seguir = false; document.getElementById('seguir').classList.remove('on');
+  seguir = false; document.getElementById('seguir').classList.remove('on'); fecharPop();
   const g = 180 / Math.PI / R;
   centro = [Math.min(Math.max(centro[0] + (e.clientY - arrasto[1]) * g, -85), 85), centro[1] - (e.clientX - arrasto[0]) * g];
   arrasto = [e.clientX, e.clientY]; sujo = true;

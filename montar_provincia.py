@@ -3,20 +3,23 @@ Parana-Etendeka. Grava provincia.json (lat/lon atuais; o gerar_regional.py acres
 
 Fontes (so leitura):
   exposicao  CPRM/SGB, Geologia da Bacia do Parana (litologia, grupo Serra Geral: Pitanga, Paranapanema, Esmeralda, Torres,
-             Chapeco, Jaguarao e indiviso). So o lado BRASILEIRO: fora do Brasil nao ha dado publicavel (ver README).
+             Chapeco, Palmas, Jaguarao e indiviso) + GLiM (Hartmann & Moosdorf 2012; uso liberado pelo usuario em 28/12/2026) nas
+             unidades vulcanicas basicas proximas que a CPRM nao cobre (Argentina, Paraguai, Uruguai, resto do Brasil) e na
+             Etendeka; GLiM tambem fornece os corpos intrusivos basicos proximos ("intrusivos").
   diques     CPRM/SGB, estruturas da Bacia do Parana (tipos Dique e Falha preenchida por dique) + diques do Serra Geral do
              Mapa Geologico do Brasil 1:2.500.000 que nao repetem os da bacia.
   amostras   GEOROC (Gottingen), DOI 10.25625/2JETOA v15, CC BY-SA 4.0, via 09_Geo World; so as que caem perto da exposicao,
              das amostras do GQMC ou das amostras da Etendeka (Owen-Smith et al. 2021) ja usadas em correlacao.json.
              Entram TODAS as maficas/ultramaficas do acervo na area do Atlantico Sul (AREA_ATLANTICO), de idades diversas;
              o campo "perto" marca as que ficam perto da provincia (destaque na pagina).
-NAO usa o GLiM (licenca nao declarada na fonte). Rodar com o python do venv de 1_Modelo_3D_Taio.
+Rodar com o python do venv de 1_Modelo_3D_Taio.
 """
 import json
 from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
+from shapely.geometry import MultiPolygon as MultiPoly
 import pandas as pd
 from shapely.geometry import MultiPoint, Polygon
 from shapely.ops import unary_union
@@ -24,8 +27,10 @@ from shapely.ops import unary_union
 AQUI = Path(__file__).resolve().parent
 BASE = Path(r"C:\Users\thuba\Desktop\01_Empresa\01_Base_Cartografica")
 GEOWORLD = Path(r"C:\Users\thuba\Desktop\09_Geo World\.claude\worktrees\feat-primeiro-recorte\data\out\intermediate\samples.geojson")
+GLIM = GEOWORLD.with_name("geo_units.geojson")
+JANELA_PR, JANELA_ET = (-65, -36, -40, -14), (8, -26, 20, -12)
 ALBERS = "ESRI:102033"                      # America do Sul, Albers (distancias em m)
-SERRA_GERAL = ["K1sg", "K1_beta_pi", "K1_beta_pr", "K1_beta_es", "K1_beta_t", "K1_alfa_ch", "K1_alfa_jg"]
+SERRA_GERAL = ["K1sg", "K1_beta_pi", "K1_beta_pr", "K1_beta_es", "K1_beta_t", "K1_alfa_ch", "K1_alfa_jg", "K1_alfa_pa"]
 VULCANICA = {"BASALT", "THOLEIITIC BASALT", "ALKALI BASALT", "TRANSITIONAL BASALT", "SUBALKALI BASALT", "CALC-ALKALI BASALT",
              "BASANITE", "TRACHYBASALT", "PICROBASALT", "ANKARAMITE"}
 INTRUSIVA = {"DOLERITE", "GABBRO", "GABBRONORITE", "NORITE"}
@@ -37,6 +42,25 @@ def anel(g, nd=2):
     return [[round(x, nd), round(y, nd)] for x, y in g.coords]
 
 
+def aneis(g, min_area, min_furo=500e6):
+    """Poligono(s) em ALBERS -> lista de [anel externo, furos...] em lat/lon, descartando pecas e furos pequenos."""
+    saida = []
+    for p in getattr(g, "geoms", [g]):
+        if p.geom_type != "Polygon" or p.area < min_area:
+            continue
+        rings = [p.exterior] + [r for r in p.interiors if Polygon(r).area > min_furo]
+        saida.append([anel(gpd.GeoSeries([Polygon(r)], crs=ALBERS).to_crs(4326).iloc[0].exterior) for r in rings])
+    return saida
+
+
+def conectadas(u, semente, folga=15000):
+    """Unidades de u que formam um bloco continuo (frestas <= folga) com a semente."""
+    bloco = unary_union([x.buffer(folga) for x in u.geometry])
+    ligado = [c for c in getattr(bloco, "geoms", [bloco]) if c.intersects(semente)]
+    alvo = unary_union(ligado)
+    return u[u.geometry.intersects(alvo)]
+
+
 def main():
     # --- exposicao -------------------------------------------------------------------------------------------------------
     lito = gpd.read_file(BASE / "Bacia do Parana" / "Litologia" / "bacia_do_parana_lito.shp")
@@ -45,12 +69,38 @@ def main():
     area_km2 = bruta.area / 1e6                                  # area das unidades como mapeadas (sem fechar frestas)
     uniao = bruta.buffer(300).buffer(-300).simplify(2500, preserve_topology=True)   # so cura as emendas de folha
     partes = [p for p in getattr(uniao, "geoms", [uniao]) if p.area > 200e6]
-    expo = []
-    for p in partes:
-        buracos = [r for r in p.interiors if Polygon(r).area > 500e6]
-        exterior = gpd.GeoSeries([Polygon(p.exterior)], crs=ALBERS).to_crs(4326).iloc[0].exterior
-        furos = [gpd.GeoSeries([Polygon(r)], crs=ALBERS).to_crs(4326).iloc[0].exterior for r in buracos]
-        expo.append([anel(exterior)] + [anel(f) for f in furos])
+    expo = aneis(MultiPoly(partes), 200e6)
+
+    # --- GLiM: vulcanicas basicas fora da cobertura da CPRM e intrusivos basicos proximos -------------------------------------
+    corr = json.loads((AQUI / "correlacao.json").read_text(encoding="utf-8"))
+    pr = gpd.GeoSeries(gpd.points_from_xy([c[1] for c in corr["parana"]], [c[0] for c in corr["parana"]]), crs=4326).to_crs(ALBERS)
+    et = gpd.GeoSeries(gpd.points_from_xy([c[1] for c in corr["etendeka"]], [c[0] for c in corr["etendeka"]]), crs=4326).to_crs(ALBERS)
+    perto_et = unary_union(list(et.buffer(60000)))
+    cobertura = bruta.buffer(3000)
+    glim_vb, glim_pb, area_glim = [], [], 0.0
+    for janela in (JANELA_PR, JANELA_ET):
+        g = gpd.read_file(GLIM, bbox=janela).to_crs(ALBERS)
+        pr_janela = janela == JANELA_PR
+        for classe, destino in (("basic_volcanic", glim_vb), ("basic_plutonic", glim_pb)):
+            u = g[g.lith_class == classe]
+            if pr_janela and classe == "basic_volcanic":
+                u = conectadas(u, bruta)                     # as ligadas (frestas de ate 15 km) a exposicao da CPRM
+            elif pr_janela:
+                u = u[u.geometry.distance(bruta) < 80000]
+            else:
+                u = u[u.geometry.intersects(perto_et)]
+            if destino is glim_vb and pr_janela:
+                restos = [x.difference(cobertura) for x in u.geometry]       # o que a CPRM ja desenha nao se repete
+            else:
+                restos = list(u.geometry)
+            for x in restos:
+                x = x.buffer(0).simplify(3000, preserve_topology=True)
+                destino.append(x)
+    vb = unary_union(glim_vb)
+    area_glim = vb.area / 1e6
+    glim_exp = aneis(vb, 150e6)
+    glim_int = aneis(unary_union(glim_pb), 20e6, 1e12)
+    expo = expo + glim_exp
 
     # --- diques ----------------------------------------------------------------------------------------------------------
     est = gpd.read_file(BASE / "Bacia do Parana" / "Estrutura" / "bacia_do_parana_estrutura.shp")
@@ -67,10 +117,7 @@ def main():
                 diques.append(anel(l))
 
     # --- amostras (GEOROC) -------------------------------------------------------------------------------------------------
-    corr = json.loads((AQUI / "correlacao.json").read_text(encoding="utf-8"))
-    pr = gpd.GeoSeries(gpd.points_from_xy([c[1] for c in corr["parana"]], [c[0] for c in corr["parana"]]), crs=4326).to_crs(ALBERS)
-    et = gpd.GeoSeries(gpd.points_from_xy([c[1] for c in corr["etendeka"]], [c[0] for c in corr["etendeka"]]), crs=4326).to_crs(ALBERS)
-    zona = unary_union([uniao.buffer(120000), unary_union(list(pr.buffer(60000))), unary_union(list(et.buffer(80000)))])
+    zona = unary_union([uniao.buffer(120000), vb.buffer(60000), unary_union(list(pr.buffer(60000))), unary_union(list(et.buffer(80000)))])
     s = pd.concat([gpd.read_file(GEOWORLD, bbox=b) for b in AREAS_ATLANTICO])   # TODAS as maficas/ultramaficas do acervo no Atlantico
     s = s[s.rock_class.isin(["mafic", "ultramafic"])].drop_duplicates("id")
     for o, su, l, n in FORA:
@@ -85,12 +132,17 @@ def main():
     s = s[s.t != "?"]
     n_amostras = len(s)
     s["la"], s["lo"] = s.geometry.y.round(2), s.geometry.x.round(2)
+    s["rocha"] = s["rock_name_original"].str.strip().str.capitalize()
+    nomes = sorted(s["rocha"].unique())
+    idx = {n: i for i, n in enumerate(nomes)}
     locais = s.groupby(["la", "lo", "t"], as_index=False).agg(perto=("perto", "max"), n=("t", "size"))   # um ponto por local
-    amostras = [[r.la, r.lo, r.t, int(r.perto), int(r.n)] for r in locais.itertuples()]
+    rochas = s.groupby(["la", "lo", "t"])["rocha"].apply(lambda x: x.value_counts().head(4).items())
+    amostras = [[r.la, r.lo, r.t, int(r.perto), int(r.n), [[idx[k], int(c)] for k, c in rochas[(r.la, r.lo, r.t)]]]
+                for r in locais.itertuples()]
     contagem = s.groupby(s.geometry.y > 0).t.value_counts().to_dict()
 
-    saida = dict(exposicao=expo, diques=diques, amostras=amostras,
-                 meta=dict(area_km2=round(area_km2), n_diques=len(diques), n_locais=len(amostras),
+    saida = dict(exposicao=expo, intrusivos=glim_int, diques=diques, amostras=amostras, nomes=nomes,
+                 meta=dict(area_km2=round(area_km2 + area_glim), area_cprm=round(area_km2), area_glim=round(area_glim), n_intrusivos=len(glim_int), n_diques=len(diques), n_locais=len(amostras),
                            por_tipo={t: int((locais.t == t).sum()) for t in "viu"}, amostras_total=n_amostras, perto=int(s.perto.sum()), georoc="10.25625/2JETOA v15"))
     (AQUI / "provincia.json").write_text(json.dumps(saida, separators=(",", ":")), encoding="utf-8")
     print(f"exposicao: {len(expo)} poligonos, {area_km2:,.0f} km2 | diques: {len(diques)} | amostras: {n_amostras} em {len(amostras)} locais {saida['meta']['por_tipo']}")
