@@ -4,7 +4,7 @@ Mapa animado que mostra onde estava Taió (SC) de 300 milhões de anos até hoje
 
 **Acesso:** https://thubaraleii.github.io/geoword/
 
-No [3D regional (panorama)](https://thubaraleii.github.io/PANORAMA/panorama_3d_taio.html), é o botão **Paleomapa**.
+O botão **Modelo Evolutivo** abre a [animação da colocação das intrusivas](https://thubaraleii.github.io/paleo_evolution/modelo_evolutivo.html). O Paleomapa já não tem atalho no 3D regional: o acesso é pelo cartão GeoWorld do hub.
 
 ## Correlação Paraná–Etendeka (exploratória)
 
