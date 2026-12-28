@@ -86,16 +86,18 @@ body.claro #idade { color:#0a7fa3; }
 </div>
 <script>
 const D = __DADOS__;
-const PARADAS = [                       // [idade em Ma, botão, título, texto]
+const PARADAS = [                       // [idade em Ma, botão, título, texto, liga a camada Província]
   [300, 'Itararé', 'Grupo Itararé', 'Depósitos com influência glacial, no fim do Carbonífero. Base do pacote sedimentar do bloco.'],
   [278, 'Irati', 'Formação Irati', 'Folhelhos e calcários de um mar interior. O réptil Mesosaurus ocorre aqui e na África.'],
-  [134, 'Intrusões', 'Magmatismo Serra Geral', 'Soleiras e diques entram nas camadas, no começo da separação entre América do Sul e África.'],
+  [201, 'CAMP', 'Província Magmática do Atlântico Central (CAMP)', 'Magmatismo de ~201 Ma, na região do futuro Atlântico Central. Poligonais desenhadas pelo autor.', true],
+  [134, 'Paraná–Etendeka', 'Magmatismo Serra Geral', 'Soleiras e diques entram nas camadas, no começo da separação entre América do Sul e África.', true],
   [0, 'Hoje', 'Hoje', 'O Atlântico Sul está aberto e a erosão expôs as intrusões de Taió.']];
 
 const TRAJETOS = [                      // legenda entre uma parada e a próxima
   ['Do Itararé ao Irati', 'Acumulam-se o Itararé, o Rio Bonito e o Palermo.'],
-  ['Do Irati às intrusões', 'Ainda unidos à África, os terrenos de Taió derivam para o norte.'],
-  ['Das intrusões até hoje', 'O Atlântico Sul se abre e Etendeka se afasta.']];
+  ['Do Irati ao CAMP', 'Ainda unidos à África, os terrenos de Taió derivam para o norte.'],
+  ['Do CAMP ao Paraná–Etendeka', 'Ainda unidos à África, os terrenos de Taió derivam para o norte.'],
+  ['Do Paraná–Etendeka até hoje', 'O Atlântico Sul se abre e Etendeka se afasta.']];
 
 // ------------------------------------------------------------ geometria
 const norm = v => { const n = Math.hypot(...v); return [v[0] / n, v[1] / n, v[2] / n]; };
@@ -203,8 +205,7 @@ function desenhar() {
   const naParada = Math.abs(idade - PARADAS[k][0]) <= 3;
   document.getElementById('qt').textContent = naParada ? PARADAS[k][2] : TRAJETOS[k][0];
   document.getElementById('qd').textContent = naParada ? PARADAS[k][3] : TRAJETOS[k][1];
-  const noAtalho = atalhos.map(([b, a]) => { const on = prov && Math.abs(idade - a) <= 3; b.classList.toggle('on', on); return on; }).some(Boolean);
-  botoes.forEach((b, i) => b.classList.toggle('on', !noAtalho && i === k));
+  botoes.forEach((b, i) => b.classList.toggle('on', i === k));
   document.getElementById('tempo').value = D.max - idade;
 }
 
@@ -418,13 +419,9 @@ document.getElementById('corr').onclick = () => ligarCorrelacao(!corr);
 document.getElementById('prov').onclick = () => ligarProvincia(!prov);
 
 // ------------------------------------------------------------ controles
-const botoes = PARADAS.map(([a, rotulo]) => {
+const botoes = PARADAS.map(([a, rotulo, , , camada]) => {
   const b = document.createElement('button'); b.textContent = rotulo; document.getElementById('paradas').appendChild(b);
-  b.onclick = () => { tocar(false); idade = a; sujo = true; }; return b;
-});
-const atalhos = [[201, 'CAMP'], [134, 'Paraná–Etendeka']].map(([a, rotulo]) => {     // momentos das províncias: ligam a camada Província
-  const b = document.createElement('button'); b.textContent = rotulo; document.getElementById('paradas').appendChild(b);
-  b.onclick = () => { tocar(false); if (!prov) ligarProvincia(true); idade = a; sujo = true; }; return [b, a];
+  b.onclick = () => { tocar(false); if (camada && !prov) ligarProvincia(true); idade = a; sujo = true; }; return b;   // CAMP e Paraná–Etendeka ligam a camada Província
 });
 function tocar(v) {
   if (v && idade <= 0) idade = D.max;
