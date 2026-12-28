@@ -12,6 +12,23 @@
  .g span { font-size:10px; letter-spacing:.07em; text-transform:uppercase; color:var(--cinza); margin-right:2px; }
  button, select { background:var(--bg); color:var(--txt); border:1px solid var(--ac); border-radius:6px; padding:5px 11px; font:inherit; font-size:12px; cursor:pointer; }
  button.on { background:var(--ac); color:var(--bg); font-weight:600; }
+/* Cor por tipo de funcao (matriz em 4_GIT_TPS/_ux; copiada para cada pagina que usa).
+   Variante .g/span/.on (Plumbing, Evolutivo, GeoWorld). Uso: <div class="g c-camadas"><span>Camadas</label><button>...</button></div>
+   Preenchido = ligado (.ativo); so contorno = desligado ou acao de um clique.
+   Estas cores sao so de interface: nunca sao as cores das unidades geologicas (essas ficam na legenda e no modelo). */
+.c-camadas { --c:#19bbe6; }   /* liga e desliga o que aparece (camadas, estruturas, corpos) */
+.c-fundo   { --c:#9b8cff; }   /* escolhe um (textura/mapa base) e aparencia (exagero, tema) */
+.c-camera  { --c:#7fa6c9; }   /* vistas prontas e giro: um clique */
+.c-corte   { --c:#ff6fa8; }   /* cortes e secoes */
+.c-tempo   { --c:#ffb454; }   /* animacao, etapas, velocidade */
+.c-analise { --c:#e3eaf2; }   /* paineis de analise (rosetas, estatisticas) */
+.c-link    { --c:#8fa3b8; }   /* leva para outra pagina */
+.g[class*="c-"] > span:first-child::before { content:''; display:inline-block; width:8px; height:8px; border-radius:2px; background:var(--c); margin-right:5px; }
+.g[class*="c-"] > span:first-child { color:#c3d0dd; }
+.g[class*="c-"] button, .g[class*="c-"] select { background:transparent; color:var(--c); border:1.5px solid var(--c); min-height:28px; min-width:28px; }
+.g[class*="c-"] button.on { background:var(--c); color:#04121f; font-weight:600; }
+.g.c-link button { border-style:dashed; }
+.g[class*="c-"] input[type=range] { height:28px; }
  input[type=range] { accent-color:var(--ac); }
  #tempo-g { flex:1 1 100%; flex-wrap:nowrap; } #tempo { flex:1; min-width:120px; } #play { min-width:92px; font-weight:600; }
  #cena { position:relative; }
@@ -29,9 +46,10 @@
 </style></head><body>
 <div id="barra"><h1><b>Reconstrução Regional</b> — Taió</h1>
  <div id="tps-slot"></div>
- <div class="g" id="paradas"><span>Momento</span></div>
- <div class="g"><span>Vista</span><button id="seguir" class="on">Seguir Taió</button><button id="corr" class="noi18n" aria-pressed="false">Correlação</button><button id="mais" aria-label="Aproximar">+</button><button id="menos" aria-label="Afastar">−</button></div>
- <div class="g" id="tempo-g"><button id="play">▶ Rodar</button><input id="tempo" type="range" min="0" max="300" step="0.5" value="0" aria-label="Linha do tempo, de 300 milhões de anos até hoje"><select id="vel" aria-label="Velocidade"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+ <div class="g c-tempo" id="paradas"><span>Momento</span></div>
+ <div class="g c-camera"><span>Câmera</span><button id="seguir" class="on">Seguir Taió</button><button id="mais" aria-label="Aproximar">+</button><button id="menos" aria-label="Afastar">−</button></div>
+ <div class="g c-camadas"><span>Camadas</span><button id="corr" class="noi18n" aria-pressed="false">Correlação</button></div>
+ <div class="g c-tempo" id="tempo-g"><button id="play">▶ Rodar</button><input id="tempo" type="range" min="0" max="300" step="0.5" value="0" aria-label="Linha do tempo, de 300 milhões de anos até hoje"><select id="vel" aria-label="Velocidade"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
 </div>
 <div id="cena"><canvas id="mapa" role="img" aria-label="Globo com as placas na idade escolhida e a posição de Taió"></canvas>
  <div class="caixa" id="quadro"><div id="idade" class="noi18n"></div><div id="onde" class="noi18n"></div><b id="qt"></b><div id="qd"></div></div>
