@@ -112,10 +112,10 @@ for linha in prov["diques"]:
         prov_diq.append([pid, vetores(linha)])
 prov_amo = []
 sem_placa = 0
-for lat, lon, t, perto, n, det in prov["amostras"]:
+for lat, lon, t, perto, n, det, vinculo, ida_med, n_ida in prov["amostras"]:
     m = no_modelo(lat, lon)
     if m:
-        prov_amo.append([m[0], *m[1], t, perto, n, det, lat, lon])
+        prov_amo.append([m[0], *m[1], t, perto, n, det, lat, lon, vinculo, ida_med, n_ida])   # vinculo: c (CAMP), p (Parana-Etendeka), o (outras)
     else:
         sem_placa += 1                       # fora dos poligonos estaticos do modelo (crosta oceanica): nao da para girar
 print(f"amostras da provincia: {len(prov_amo)} com placa, {sem_placa} sem placa (ficam de fora)")

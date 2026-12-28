@@ -61,6 +61,47 @@ def conectadas(u, semente, folga=15000):
     return u[u.geometry.intersects(alvo)]
 
 
+GEOROC_CSV = GEOWORLD.parents[2] / "raw" / "georoc"
+JANELA_CAMP, JANELA_PE = (190, 210), (125, 142)             # idade medida (Ma) que vincula a amostra ao CAMP ou ao Parana-Etendeka
+FOLGA_POL = 0.25                                             # graus (~25 km) em volta das poligonais, que sao simplificadas
+
+
+def ler_idades():
+    """id GEOROC -> idade medida (Ma) = ponto medio de MIN. AGE e MAX. AGE; so se o intervalo for estreito (meia-largura <= 10 Ma).
+    Periodos em texto (ex.: CRETACEOUS) nao viram numero. Mesma regra do pipeline de paleo-amostras do 09_Geo World."""
+    import csv, re
+    marca = re.compile(r"\s*\[\d+\]\s*$")
+
+    def num(v):
+        try:
+            return float(marca.sub("", str(v or "").strip()))
+        except ValueError:
+            return None
+    saida = {}
+    for f in sorted(GEOROC_CSV.glob("*.csv")):
+        with open(f, encoding="cp1252", newline="") as fh:
+            for linha in csv.DictReader(fh):
+                uid = (linha.get("UNIQUE_ID") or "").strip()
+                v = [x for x in (num(linha.get("MIN. AGE (YRS.)")), num(linha.get("MAX. AGE (YRS.)"))) if x is not None and x >= 0]
+                if uid and v and (max(v) - min(v)) / 2e6 <= 10:
+                    saida[f"georoc:{uid}"] = (max(v) + min(v)) / 2e6
+    return saida
+
+
+def classe_amostras(s):
+    """c = ligada ao CAMP (~201 Ma), p = ligada ao Parana-Etendeka (~134 Ma), o = outras (so vistas na fase do Atlantico, <= 134 Ma).
+    Idade medida manda; sem idade (maioria), vale a posicao dentro das poligonais do projeto (poligonais.json)."""
+    pol = json.loads((AQUI / "poligonais.json").read_text(encoding="utf-8"))
+    uni = {g: unary_union([Polygon(p["aneis"][0]).buffer(FOLGA_POL) for p in pol if p["grupo"] == g]) for g in ("camp", "pe")}
+    s = s.copy()
+    s["ida"] = s["id"].map(ler_idades())
+    dentro_c, dentro_p = s.geometry.within(uni["camp"]), s.geometry.within(uni["pe"])
+    com = s.ida.notna()
+    por_idade = np.where(s.ida.between(*JANELA_CAMP), "c", np.where(s.ida.between(*JANELA_PE), "p", "o"))
+    s["c"] = np.where(com, por_idade, np.where(dentro_c, "c", np.where(dentro_p, "p", "o")))
+    return s
+
+
 def main():
     # --- exposicao -------------------------------------------------------------------------------------------------------
     lito = gpd.read_file(BASE / "Bacia do Parana" / "Litologia" / "bacia_do_parana_lito.shp")
@@ -122,7 +163,7 @@ def main():
     s = s[s.rock_class.isin(["mafic", "ultramafic"])].drop_duplicates("id")
     for o, su, l, n in FORA:
         s = s[~((s.geometry.x >= o) & (s.geometry.x <= l) & (s.geometry.y >= su) & (s.geometry.y <= n))]
-    s = s.copy()
+    s = classe_amostras(s)
     s["perto"] = s.to_crs(ALBERS).geometry.within(zona).values  # perto da provincia: ficam em destaque na pagina
     nome = s["rock_name_original"].str.upper().str.strip()
     s["t"] = np.where(s.rock_class == "ultramafic", "u", np.where(nome.isin(INTRUSIVA), "i", np.where(nome.isin(VULCANICA), "v", "?")))
@@ -135,15 +176,18 @@ def main():
     s["rocha"] = s["rock_name_original"].str.strip().str.capitalize()
     nomes = sorted(s["rocha"].unique())
     idx = {n: i for i, n in enumerate(nomes)}
-    locais = s.groupby(["la", "lo", "t"], as_index=False).agg(perto=("perto", "max"), n=("t", "size"))   # um ponto por local
-    rochas = s.groupby(["la", "lo", "t"])["rocha"].apply(lambda x: x.value_counts().head(4).items())
-    amostras = [[r.la, r.lo, r.t, int(r.perto), int(r.n), [[idx[k], int(c)] for k, c in rochas[(r.la, r.lo, r.t)]]]
+    chave = ["la", "lo", "t", "c"]                      # um ponto por local, tipo e vinculo (CAMP / Parana-Etendeka / outras)
+    locais = s.groupby(chave, as_index=False).agg(perto=("perto", "max"), n=("t", "size"), ida=("ida", "median"), n_ida=("ida", "count"))
+    rochas = s.groupby(chave)["rocha"].apply(lambda x: x.value_counts().head(4).items())
+    amostras = [[r.la, r.lo, r.t, int(r.perto), int(r.n), [[idx[k], int(c)] for k, c in rochas[(r.la, r.lo, r.t, r.c)]], r.c,
+                 None if r.n_ida == 0 else round(float(r.ida), 1), int(r.n_ida)]
                 for r in locais.itertuples()]
     contagem = s.groupby(s.geometry.y > 0).t.value_counts().to_dict()
 
     saida = dict(exposicao=expo, intrusivos=glim_int, diques=diques, amostras=amostras, nomes=nomes,
                  meta=dict(area_km2=round(area_km2 + area_glim), area_cprm=round(area_km2), area_glim=round(area_glim), n_intrusivos=len(glim_int), n_diques=len(diques), n_locais=len(amostras),
-                           por_tipo={t: int((locais.t == t).sum()) for t in "viu"}, amostras_total=n_amostras, perto=int(s.perto.sum()), georoc="10.25625/2JETOA v15"))
+                           por_tipo={t: int((locais.t == t).sum()) for t in "viu"}, por_vinculo={c: int((s.c == c).sum()) for c in "cpo"},
+                           com_idade=int(s.ida.notna().sum()), amostras_total=n_amostras, perto=int(s.perto.sum()), georoc="10.25625/2JETOA v15"))
     (AQUI / "provincia.json").write_text(json.dumps(saida, separators=(",", ":")), encoding="utf-8")
     print(f"exposicao: {len(expo)} poligonos, {area_km2:,.0f} km2 | diques: {len(diques)} | amostras: {n_amostras} em {len(amostras)} locais {saida['meta']['por_tipo']}")
     print("Norte(True) x Sul(False):", contagem)

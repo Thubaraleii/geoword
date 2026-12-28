@@ -287,12 +287,11 @@ function poligonaisProvincias(R_) {          // poligonais do autor: CAMP (~201 
 }
 function provincia() {
   const rot = {}, R_ = p => p in rot ? rot[p] : (rot[p] = rotacao(p, idade));
-  const pe = idade <= 134.5;                   // o magmatismo Paraná–Etendeka (~134 Ma) só aparece daí em diante
+  const pe = idade <= 134.5;                   // o magmatismo Paraná–Etendeka (~134 Ma) só aparece daí em diante; o CAMP (~201 Ma), já nos pontos abaixo
   poligonaisProvincias(R_);
-  if (!pe) { acertos = []; return; }
-  if (vis.S && vis.expo) poligonos2(PEXP, R_, 'rgba(196,92,24,.62)', 'rgba(150,62,10,.95)');
-  if (vis.S && vis.intr) poligonos2(PINT, R_, 'rgba(47,123,255,.45)', 'rgba(120,170,255,1)');
-  if (vis.S && vis.diq) {
+  if (pe && vis.S && vis.expo) poligonos2(PEXP, R_, 'rgba(196,92,24,.62)', 'rgba(150,62,10,.95)');
+  if (pe && vis.S && vis.intr) poligonos2(PINT, R_, 'rgba(47,123,255,.45)', 'rgba(120,170,255,1)');
+  if (pe && vis.S && vis.diq) {
     cx.strokeStyle = '#ff4d4d'; cx.lineWidth = 1.1; cx.beginPath();
     for (const f of PDIQ) {
       const q = R_(f.placa); if (!q) continue;
@@ -301,14 +300,16 @@ function provincia() {
     }
     cx.stroke();
   }
-  cx.lineWidth = 0.7; cx.strokeStyle = 'rgba(7,23,41,.85)'; acertos = [];
+  acertos = [];
   P.amostras.forEach((a, k) => {
-    const [placa, x, y, z, t, perto] = a;
+    const [placa, x, y, z, t, perto] = a, vinc = a[10];
+    if (idade > (vinc === 'c' ? 201.5 : 134.5)) return;   // pontos do CAMP desde ~201 Ma; Paraná–Etendeka e demais desde ~134 Ma
     if (!vis[t] || !vis[a[8] >= 0 ? 'N' : 'S']) return;
     const q = R_(placa); if (!q) return;
     const p = proj(girar(q, [x, y, z])); if (p[2] <= 0) return;
     acertos.push([p[0], p[1], k]);
-    cx.globalAlpha = perto ? 1 : 0.55; cx.beginPath();
+    cx.lineWidth = vinc === 'o' ? 0.7 : 1.4; cx.strokeStyle = vinc === 'c' ? '#ff6fd8' : vinc === 'p' ? '#ff9a52' : 'rgba(7,23,41,.85)';   // anel rosa = CAMP, laranja = Paraná–Etendeka
+    cx.globalAlpha = (perto || vinc !== 'o') ? 1 : 0.55; cx.beginPath();
     if (t === 'v') { cx.arc(p[0], p[1], 2.3, 0, 7); cx.fillStyle = '#6ee7b7'; }
     else if (t === 'i') { cx.rect(p[0] - 2.8, p[1] - 2.8, 5.6, 5.6); cx.fillStyle = '#2f7bff'; }
     else { cx.moveTo(p[0], p[1] - 3.8); cx.lineTo(p[0] + 3.4, p[1] + 2.6); cx.lineTo(p[0] - 3.4, p[1] + 2.6); cx.closePath(); cx.fillStyle = '#d86bff'; }
@@ -338,7 +339,7 @@ function abrirPolPop(f, x, y) {
   posicionarPop(e, x, y); popInfo = {k: -1, idade};
 }
 function abrirPop(k, x, y) {
-  const a = P.amostras[k], [, , , , t, perto, n, det, la, lo] = a, nf = v => v.toLocaleString(T('pt-BR', 'en-US'));
+  const a = P.amostras[k], [, , , , t, perto, n, det, la, lo, vinc, idaMed, nIda] = a, nf = v => v.toLocaleString(T('pt-BR', 'en-US'));
   const tipo = {v: T('Vulcânica máfica', 'Mafic volcanic'), i: T('Intrusiva máfica', 'Mafic intrusive'), u: T('Ultramáfica (pode ser xenólito do manto)', 'Ultramafic (may be a mantle xenolith)')}[t];
   const cor = {v: '#6ee7b7', i: '#2f7bff', u: '#d86bff'}[t];
   const rochas = det.map(([i, c]) => '<li>' + (ingles() ? P.nomes[i] : (ROCHA_PT[P.nomes[i].toLowerCase()] || P.nomes[i])) + ' · ' + nf(c) + '</li>').join('');
@@ -347,8 +348,11 @@ function abrirPop(k, x, y) {
   e.innerHTML = '<button class="x" aria-label="' + T('Fechar', 'Close') + '">×</button><b style="color:' + cor + '">' + tipo + '</b>'
     + '<div>' + T('Local de coleta (posição de hoje): ', 'Sampling site (present-day position): ') + h + '</div>'
     + '<div>' + nf(n) + T(' análise' + (n > 1 ? 's' : '') + ' neste local; rochas:', ' analys' + (n > 1 ? 'es' : 'is') + ' at this site; rocks:') + '</div><ul>' + rochas + '</ul>'
-    + '<div>' + (perto ? T('Perto da província Paraná–Etendeka.', 'Close to the Paraná–Etendeka province.') : T('Longe da província (fora da zona de destaque).', 'Far from the province (outside the highlighted zone).')) + '</div>'
-    + '<div class="fonte">' + T('Fonte: GEOROC, DOI 10.25625/2JETOA (v15). Idade da rocha e referência original não vêm nesta camada.', 'Source: GEOROC, DOI 10.25625/2JETOA (v15). Rock age and original reference are not part of this layer.') + '</div>';
+    + '<div style="color:' + ({c: '#ff6fd8', p: '#ff9a52', o: 'inherit'}[vinc]) + '">' + {c: T('Ligada ao CAMP (~201 Ma)', 'Linked to the CAMP (~201 Ma)'), p: T('Ligada ao Paraná–Etendeka (~134 Ma)', 'Linked to Paraná–Etendeka (~134 Ma)'),
+      o: perto ? T('Perto da província Paraná–Etendeka; sem vínculo de idade.', 'Close to the Paraná–Etendeka province; no age link.') : T('Longe das províncias (fora da zona de destaque).', 'Far from the provinces (outside the highlighted zone).')}[vinc] + '</div>'
+    + '<div>' + (nIda ? T('Idade medida: ', 'Measured age: ') + (idaMed >= 10 ? Math.round(idaMed) : idaMed.toFixed(1)) + ' Ma ' + T('(mediana de ' + nIda + ' análise' + (nIda > 1 ? 's' : '') + ')', '(median of ' + nIda + ' analys' + (nIda > 1 ? 'es' : 'is') + ')')
+        : T('Sem idade medida' + (vinc === 'o' ? '.' : '; vínculo pela posição dentro da poligonal.'), 'No measured age' + (vinc === 'o' ? '.' : '; link by position inside the polygon.'))) + '</div>'
+    + '<div class="fonte">' + T('Fonte: GEOROC, DOI 10.25625/2JETOA (v15). A referência original de cada análise não vem nesta camada.', 'Source: GEOROC, DOI 10.25625/2JETOA (v15). The original reference of each analysis is not part of this layer.') + '</div>';
   posicionarPop(e, x, y); popInfo = {k, idade};
 }
 function textos() {                     // botões e legendas, em PT ou EN
@@ -392,9 +396,9 @@ function textos() {                     // botões e legendas, em PT ou EN
     + lin('v', '<i style="background:#6ee7b7;border-radius:50%"></i>', T('Vulcânicas máficas · ', 'Mafic volcanics · ') + nf(n('v')))
     + lin('i', '<i style="background:#2f7bff;border-radius:1px"></i>', T('Intrusivas máficas · ', 'Mafic intrusives · ') + nf(n('i')))
     + lin('u', '<i style="background:#d86bff;clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0"></i>', T('Ultramáficas · ', 'Ultramafic · ') + nf(n('u')))
-    + '<div class="dica">' + T('Toque numa linha para ocultar; toque num ponto para ver o local. Norte/Sul filtra pela latitude de hoje (o Sul inclui a exposição e os diques).', 'Tap a row to hide it; tap a point to see its site. North/South filters by present-day latitude (South includes the outcrop and dykes).') + '</div>'
-    + (ajuda.prov ? '<div class="fonte">' + T('Pontos: todas as máficas e ultramáficas do acervo GEOROC no Atlântico, de idades diversas, um por local (' + nf(total) + ' análises em ' + nf(P.amostras.length) + ' locais); as longe da província ficam mais apagadas. Vulcânicas: basalto e afins; intrusivas: dolerito, gabro, norito; ultramáficas podem ser xenólitos do manto. GEOROC, DOI 10.25625/2JETOA (v15), CC BY-SA 4.0. Poligonais das províncias: desenhadas pelo autor (nomes inferidos pela posição). CAMP aparece a partir de ~201 Ma; o resto, a partir de ~134 Ma. Exposição: CPRM/SGB no Brasil e GLiM (Hartmann e Moosdorf, 2012) nas demais áreas e na Etendeka; corpos intrusivos: GLiM; diques: CPRM/SGB. Contornos de hoje, girados com as placas.',
-      'Points: all mafic and ultramafic samples of the GEOROC collection in the Atlantic, of mixed ages, one per site (' + nf(total) + ' analyses at ' + nf(P.amostras.length) + ' sites); those far from the province are dimmed. Volcanics: basalt and similar; intrusives: dolerite, gabbro, norite; ultramafics may be mantle xenoliths. GEOROC, DOI 10.25625/2JETOA (v15), CC BY-SA 4.0. Province polygons: drawn by the author (names inferred from position). CAMP appears from ~201 Ma; the rest from ~134 Ma. Outcrop: CPRM/SGB in Brazil and GLiM (Hartmann and Moosdorf, 2012) elsewhere and in the Etendeka; intrusive bodies: GLiM; dykes: CPRM/SGB. Present-day outlines, rotated with the plates.') + '</div>' : '');
+    + '<div class="dica">' + T('Toque numa linha para ocultar; toque num ponto para ver o local (anel rosa: ligado ao CAMP; laranja: ao Paraná–Etendeka). Norte/Sul filtra pela latitude de hoje (o Sul inclui a exposição e os diques).', 'Tap a row to hide it; tap a point to see its site (pink ring: linked to the CAMP; orange: to Paraná–Etendeka). North/South filters by present-day latitude (South includes the outcrop and dykes).') + '</div>'
+    + (ajuda.prov ? '<div class="fonte">' + T('Pontos: todas as máficas e ultramáficas do acervo GEOROC no Atlântico, de idades diversas, um por local (' + nf(total) + ' análises em ' + nf(P.amostras.length) + ' locais); as longe da província ficam mais apagadas. Vulcânicas: basalto e afins; intrusivas: dolerito, gabro, norito; ultramáficas podem ser xenólitos do manto. GEOROC, DOI 10.25625/2JETOA (v15), CC BY-SA 4.0. Poligonais das províncias: desenhadas pelo autor (nomes inferidos pela posição). Vínculo dos pontos: idade medida de 190 a 210 Ma = CAMP, de 125 a 142 Ma = Paraná–Etendeka; sem idade (a maioria), vale estar dentro da poligonal (folga de ~25 km). Pontos e poligonais do CAMP aparecem a partir de ~201 Ma; o resto, a partir de ~134 Ma. Exposição: CPRM/SGB no Brasil e GLiM (Hartmann e Moosdorf, 2012) nas demais áreas e na Etendeka; corpos intrusivos: GLiM; diques: CPRM/SGB. Contornos de hoje, girados com as placas.',
+      'Points: all mafic and ultramafic samples of the GEOROC collection in the Atlantic, of mixed ages, one per site (' + nf(total) + ' analyses at ' + nf(P.amostras.length) + ' sites); those far from the province are dimmed. Volcanics: basalt and similar; intrusives: dolerite, gabbro, norite; ultramafics may be mantle xenoliths. GEOROC, DOI 10.25625/2JETOA (v15), CC BY-SA 4.0. Province polygons: drawn by the author (names inferred from position). Point link: measured age of 190–210 Ma = CAMP, 125–142 Ma = Paraná–Etendeka; without an age (most), being inside the polygon counts (~25 km margin). CAMP points and polygons appear from ~201 Ma; the rest from ~134 Ma. Outcrop: CPRM/SGB in Brazil and GLiM (Hartmann and Moosdorf, 2012) elsewhere and in the Etendeka; intrusive bodies: GLiM; dykes: CPRM/SGB. Present-day outlines, rotated with the plates.') + '</div>' : '');
 }
 function entrarModo(antes) {            // vale para os dois botões de camada
   if (modoCamada() && !antes) {
