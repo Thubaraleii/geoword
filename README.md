@@ -16,9 +16,11 @@ O botão **Província** (ou `?provincia=1`) mostra, junto com as placas girando:
 
 - **Legenda:** cada linha liga e desliga a camada; os botões Atlântico Norte e Atlântico Sul filtram pela latitude de hoje (o Sul inclui exposição e diques). O "?" abre as fontes e os avisos.
 - **Pop-up:** tocar num ponto mostra o tipo (vulcânica máfica, intrusiva máfica, ultramáfica), a posição de hoje, o número de análises e as rochas do local.
+- **Poligonais das províncias:** a camada `provinciasmundo` do MyProject.gdb (8 polígonos desenhados pelo autor, sem nomes) aparece tracejada: 6 do CAMP (~201 Ma) e a Paraná e a Etendeka (~134 Ma). Os nomes de região são inferidos pela posição e a página avisa disso. Tocar num polígono abre o pop-up. Script: `montar_poligonais.py` → `poligonais.json`.
+- A camada vale de 201 Ma até hoje: o CAMP aparece a partir de ~201 Ma, e o resto do Paraná–Etendeka, a partir de ~134 Ma.
 - Pode ficar ligado junto com a Correlação.
 
-Limites: as amostras não são todas da província e não têm a mesma idade (o ponto marca onde a rocha foi coletada, não a idade do magmatismo); idade e referência original de cada análise não vêm nesta camada. A exposição é a mapeada, bem menor que a área total da província na literatura. Os diques da Etendeka (enxame da Skeleton Coast) ainda não estão: virão de McMaster et al. (2019). Contornos de hoje, girados com as placas (não são as costas da época).
+Limites: as amostras não são todas da província e não têm a mesma idade (o ponto marca onde a rocha foi coletada, não a idade do magmatismo); idade e referência original de cada análise não vêm nesta camada. A exposição é a mapeada, bem menor que a área total da província na literatura. Os diques da Etendeka (enxame da Skeleton Coast) ainda não estão: virão de McMaster et al. (2019). Karoo, Ferrar e Chon Aike ainda não têm polígono. Contornos de hoje, girados com as placas (não são as costas da época).
 
 Dados: `montar_provincia.py` gera `provincia.json` (só leitura das fontes); `gerar_regional.py` atribui a placa a cada peça.
 
@@ -57,6 +59,7 @@ Abrir `reconstrucao_regional.html` no navegador. É um arquivo autônomo (cerca 
 | `correlacao.json` | Dados da camada de correlação |
 | `montar_provincia.py` | Monta `provincia.json` (exposição, diques, amostras GEOROC) |
 | `provincia.json` | Dados da camada Província |
+| `montar_poligonais.py` / `poligonais.json` | Poligonais das províncias (CAMP e Paraná–Etendeka), vindas do MyProject.gdb |
 | `reconstrucao_regional.html` | Produto gerado |
 | `index.html` | Redireciona para o produto |
 

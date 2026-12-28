@@ -190,7 +190,7 @@ function desenhar() {
   poligonos(COSTAS, '#c9b98f', '#c9b98f');
   paralelos();
   const rastro = []; for (let a = D.max; a > idade; a -= 2) rastro.push(local('taio', a)); rastro.push(taio);
-  if (camadaVisivel()) { if (prov) provincia(); if (corr) camada(); }
+  if (camadaVisivel()) { if (prov) provincia(); if (corr && idade <= 134.5) camada(); }
   else { linhaEsferica(rastro, '#ff7a1a', 2.5); marca(eten, '#ffe23c', 5, 'Etendeka'); }
   textos();
   marca(taio, '#ff7a1a', 7, 'Taió');
@@ -212,7 +212,7 @@ const C = D.corr, COR_PR = ['#E8650F', '#F2B134', '#1F4E8C', '#5AA9E6'],
   COR_ET = ['#4D4D4D', '#FFFFFF', '#E8650F', '#5AA9E6', '#A8A8A8', '#1F4E8C'];   // grupo 1, 2, ... de cada rede
 let corr = false, prov = false, zoomAntes = 1.5, textoAtual = '';
 const modoCamada = () => corr || prov;
-const camadaVisivel = () => (corr || prov) && idade <= 134.5;   // as amostras são rochas de ~134 Ma
+const camadaVisivel = () => (corr && idade <= 134.5) || (prov && idade <= 201.5);   // as amostras são rochas de ~134 Ma
 function arco(a, b) {
   const om = Math.acos(Math.min(1, Math.max(-1, ponto(a, b)))) || 1e-6, so = Math.sin(om);
   return Array.from({length: 41}, (_, i) => { const t = i / 40, p = Math.sin((1 - t) * om) / so, q = Math.sin(t * om) / so; return [0, 1, 2].map(k => p * a[k] + q * b[k]); });
@@ -251,7 +251,8 @@ const P = D.prov;
 const vet = c => { const p = []; for (let i = 0; i < c.length; i += 3) p.push(norm([c[i], c[i + 1], c[i + 2]])); return p; };
 const PEXP = P.exposicao.map(([placa, aneis]) => ({placa, aneis: aneis.map(vet)})), PINT = P.intrusivos.map(([placa, aneis]) => ({placa, aneis: aneis.map(vet)}));
 const PDIQ = P.diques.map(([placa, c]) => ({placa, p: vet(c)}));
-const vis = {expo: true, intr: true, diq: true, v: true, i: true, u: true, N: true, S: true};   // N/S: Atlântico Norte e Sul (latitude de hoje)      // o que a legenda deixa ligado
+const PPOL = P.poligonos.map(([placa, aneis, nome, grupo, ida, lat]) => ({placa, aneis: aneis.map(vet), nome, grupo, ida, lat}));
+const vis = {pol: true, expo: true, intr: true, diq: true, v: true, i: true, u: true, N: true, S: true};   // N/S: Atlântico Norte e Sul (latitude de hoje)      // o que a legenda deixa ligado
 const ajuda = {corr: false, prov: false};                                         // "?" aberto
 let acertos = [], popInfo = null;
 function poligonos2(lista, R_, fundo, linha) {
@@ -266,8 +267,30 @@ function poligonos2(lista, R_, fundo, linha) {
     if (ve) { cx.fill('evenodd'); cx.stroke(); }
   }
 }
+let hitsPol = [];
+function poligonaisProvincias(R_) {          // poligonais do autor: CAMP (~201 Ma) e Paraná–Etendeka (~134 Ma)
+  hitsPol = [];
+  if (!vis.pol) return;
+  for (const f of PPOL) {
+    if (idade > f.ida + 0.5 || !vis[f.lat >= 0 ? 'N' : 'S']) continue;
+    const q = R_(f.placa); if (!q) continue;
+    const camp = f.grupo === 'camp';
+    cx.fillStyle = camp ? 'rgba(255,111,216,.20)' : 'rgba(255,180,84,.16)'; cx.strokeStyle = camp ? '#ff6fd8' : '#ffb454'; cx.lineWidth = 1.6; cx.setLineDash([6, 4]);
+    let ve = false; cx.beginPath(); const frente = [];
+    f.aneis.forEach((anel, k) => {
+      const pts = anel.map(v => proj(girar(q, v))); if (pts.some(p => p[2] > 0)) ve = true;
+      if (k === 0) frente.push(...pts.map(p => [p[0], p[1]]));
+      pts.forEach((p, i) => i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])); cx.closePath();
+    });
+    if (ve) { cx.fill('evenodd'); cx.stroke(); hitsPol.push([f, frente]); }
+    cx.setLineDash([]);
+  }
+}
 function provincia() {
   const rot = {}, R_ = p => p in rot ? rot[p] : (rot[p] = rotacao(p, idade));
+  const pe = idade <= 134.5;                   // o magmatismo Paraná–Etendeka (~134 Ma) só aparece daí em diante
+  poligonaisProvincias(R_);
+  if (!pe) { acertos = []; return; }
   if (vis.S && vis.expo) poligonos2(PEXP, R_, 'rgba(196,92,24,.62)', 'rgba(150,62,10,.95)');
   if (vis.S && vis.intr) poligonos2(PINT, R_, 'rgba(255,210,63,.55)', 'rgba(255,210,63,.95)');
   if (vis.S && vis.diq) {
@@ -301,6 +324,20 @@ const ROCHA_PT = {'basalt': 'Basalto', 'alkali basalt': 'Basalto alcalino', 'tho
   'peridotite': 'Peridotito', 'dunite': 'Dunito', 'pyroxenite': 'Piroxenito', 'komatiite': 'Komatiito', 'lherzolite': 'Lherzolito', 'harzburgite': 'Harzburgito',
   'wehrlite': 'Wehrlito', 'websterite': 'Websterito', 'picrite': 'Picrito'};
 function fecharPop() { const e = document.getElementById('pop'); if (e) e.hidden = true; popInfo = null; }
+function posicionarPop(e, x, y) {
+  e.hidden = false;
+  const w = e.offsetWidth, hh = e.offsetHeight, topo = document.getElementById('barra').offsetHeight;
+  e.style.left = Math.max(8, Math.min(x + 14, innerWidth - w - 8)) + 'px';
+  e.style.top = Math.max(topo + 8, Math.min(y + topo - hh / 2, innerHeight - hh - 8)) + 'px';
+}
+function abrirPolPop(f, x, y) {
+  const camp = f.grupo === 'camp', e = document.getElementById('pop');
+  e.innerHTML = '<button class="x" aria-label="' + T('Fechar', 'Close') + '">×</button><b style="color:' + (camp ? '#ff6fd8' : '#ffb454') + '">' + f.nome + '</b>'
+    + '<div>' + (camp ? T('Província Magmática do Atlântico Central (CAMP)', 'Central Atlantic Magmatic Province (CAMP)') : T('Província Paraná–Etendeka', 'Paraná–Etendeka Province')) + '</div>'
+    + '<div>' + T('Magmatismo de ~', 'Magmatism at ~') + f.ida + ' Ma ' + T('(idade aproximada)', '(approximate age)') + '</div>'
+    + '<div class="fonte">' + T('Poligonal do projeto, desenhada pelo autor. O nome da região é inferido pela posição (a camada não tem nomes). Contorno de hoje, girado com a placa.', 'Project polygon, drawn by the author. The region name is inferred from its position (the layer has no names). Present-day outline, rotated with the plate.') + '</div>';
+  posicionarPop(e, x, y); popInfo = {k: -1, idade};
+}
 function abrirPop(k, x, y) {
   const a = P.amostras[k], [, , , , t, perto, n, det, la, lo] = a, nf = v => v.toLocaleString(T('pt-BR', 'en-US'));
   const tipo = {v: T('Vulcânica máfica', 'Mafic volcanic'), i: T('Intrusiva máfica', 'Mafic intrusive'), u: T('Ultramáfica (pode ser xenólito do manto)', 'Ultramafic (may be a mantle xenolith)')}[t];
@@ -313,11 +350,7 @@ function abrirPop(k, x, y) {
     + '<div>' + nf(n) + T(' análise' + (n > 1 ? 's' : '') + ' neste local; rochas:', ' analys' + (n > 1 ? 'es' : 'is') + ' at this site; rocks:') + '</div><ul>' + rochas + '</ul>'
     + '<div>' + (perto ? T('Perto da província Paraná–Etendeka.', 'Close to the Paraná–Etendeka province.') : T('Longe da província (fora da zona de destaque).', 'Far from the province (outside the highlighted zone).')) + '</div>'
     + '<div class="fonte">' + T('Fonte: GEOROC, DOI 10.25625/2JETOA (v15). Idade da rocha e referência original não vêm nesta camada.', 'Source: GEOROC, DOI 10.25625/2JETOA (v15). Rock age and original reference are not part of this layer.') + '</div>';
-  e.hidden = false;
-  const w = e.offsetWidth, hh = e.offsetHeight, topo = document.getElementById('barra').offsetHeight;
-  e.style.left = Math.max(8, Math.min(x + 14, innerWidth - w - 8)) + 'px';
-  e.style.top = Math.max(topo + 8, Math.min(y + topo - hh / 2, innerHeight - hh - 8)) + 'px';
-  popInfo = {k, idade};
+  posicionarPop(e, x, y); popInfo = {k, idade};
 }
 function textos() {                     // botões e legendas, em PT ou EN
   const chave = (ingles() ? 'en' : 'pt') + corr + prov + JSON.stringify(vis) + JSON.stringify(ajuda);
@@ -350,8 +383,9 @@ function textos() {                     // botões e legendas, em PT ou EN
   const lin = (k, marcas, texto) => '<button class="i lin' + (vis[k] ? '' : ' off') + '" data-k="' + k + '" aria-pressed="' + vis[k] + '">' + marcas + '<span>' + texto + '</span></button>';
   const nr = h => P.amostras.filter(a => (a[8] >= 0) === h).length;
   const reg = (k, pt, en, num) => '<button class="reg lin' + (vis[k] ? '' : ' off') + '" data-k="' + k + '" aria-pressed="' + vis[k] + '">' + T(pt, en) + ' · ' + nf(num) + '</button>';
-  cx2.innerHTML = cab('prov', T('Província Paraná–Etendeka', 'Paraná–Etendeka Province'))
+  cx2.innerHTML = cab('prov', T('Províncias magmáticas', 'Magmatic provinces'))
     + '<div class="regs">' + reg('N', 'Atlântico Norte', 'North Atlantic', nr(true)) + reg('S', 'Atlântico Sul', 'South Atlantic', nr(false)) + '</div>'
+    + lin('pol', '<i style="border:2px dashed #ff6fd8;background:rgba(255,111,216,.2)"></i>', T('Poligonais: CAMP e Paraná–Etendeka · ', 'Polygons: CAMP and Paraná–Etendeka · ') + nf(PPOL.length))
     + lin('expo', '<i style="background:rgba(196,92,24,.8);border:1px solid #963e0a"></i>', T('Exposição do Serra Geral · ', 'Serra Geral outcrop · ') + nf(P.meta.area_km2) + ' km²')
     + lin('intr', '<i style="background:rgba(255,210,63,.6);border:1px solid #ffd23f"></i>', T('Corpos intrusivos básicos (GLiM) · ', 'Basic intrusive bodies (GLiM) · ') + nf(P.meta.n_intrusivos))
     + lin('diq', '<i style="height:3px;margin:5px 0;background:#ff4d4d;border-radius:0"></i>', T('Diques (CPRM) · ', 'Dykes (CPRM) · ') + nf(P.diques.length))
@@ -359,15 +393,16 @@ function textos() {                     // botões e legendas, em PT ou EN
     + lin('i', '<i style="background:#ffd23f;border-radius:1px"></i>', T('Intrusivas máficas · ', 'Mafic intrusives · ') + nf(n('i')))
     + lin('u', '<i style="background:#d86bff;clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0"></i>', T('Ultramáficas · ', 'Ultramafic · ') + nf(n('u')))
     + '<div class="dica">' + T('Toque numa linha para ocultar; toque num ponto para ver o local. Norte/Sul filtra pela latitude de hoje (o Sul inclui a exposição e os diques).', 'Tap a row to hide it; tap a point to see its site. North/South filters by present-day latitude (South includes the outcrop and dykes).') + '</div>'
-    + (ajuda.prov ? '<div class="fonte">' + T('Pontos: todas as máficas e ultramáficas do acervo GEOROC no Atlântico, de idades diversas, um por local (' + nf(total) + ' análises em ' + nf(P.amostras.length) + ' locais); as longe da província ficam mais apagadas. Vulcânicas: basalto e afins; intrusivas: dolerito, gabro, norito; ultramáficas podem ser xenólitos do manto. GEOROC, DOI 10.25625/2JETOA (v15), CC BY-SA 4.0. Exposição: CPRM/SGB no Brasil e GLiM (Hartmann e Moosdorf, 2012) nas demais áreas e na Etendeka; corpos intrusivos: GLiM; diques: CPRM/SGB. Contornos de hoje, girados com as placas.',
-      'Points: all mafic and ultramafic samples of the GEOROC collection in the Atlantic, of mixed ages, one per site (' + nf(total) + ' analyses at ' + nf(P.amostras.length) + ' sites); those far from the province are dimmed. Volcanics: basalt and similar; intrusives: dolerite, gabbro, norite; ultramafics may be mantle xenoliths. GEOROC, DOI 10.25625/2JETOA (v15), CC BY-SA 4.0. Outcrop: CPRM/SGB in Brazil and GLiM (Hartmann and Moosdorf, 2012) elsewhere and in the Etendeka; intrusive bodies: GLiM; dykes: CPRM/SGB. Present-day outlines, rotated with the plates.') + '</div>' : '');
+    + (ajuda.prov ? '<div class="fonte">' + T('Pontos: todas as máficas e ultramáficas do acervo GEOROC no Atlântico, de idades diversas, um por local (' + nf(total) + ' análises em ' + nf(P.amostras.length) + ' locais); as longe da província ficam mais apagadas. Vulcânicas: basalto e afins; intrusivas: dolerito, gabro, norito; ultramáficas podem ser xenólitos do manto. GEOROC, DOI 10.25625/2JETOA (v15), CC BY-SA 4.0. Poligonais das províncias: desenhadas pelo autor (nomes inferidos pela posição). CAMP aparece a partir de ~201 Ma; o resto, a partir de ~134 Ma. Exposição: CPRM/SGB no Brasil e GLiM (Hartmann e Moosdorf, 2012) nas demais áreas e na Etendeka; corpos intrusivos: GLiM; diques: CPRM/SGB. Contornos de hoje, girados com as placas.',
+      'Points: all mafic and ultramafic samples of the GEOROC collection in the Atlantic, of mixed ages, one per site (' + nf(total) + ' analyses at ' + nf(P.amostras.length) + ' sites); those far from the province are dimmed. Volcanics: basalt and similar; intrusives: dolerite, gabbro, norite; ultramafics may be mantle xenoliths. GEOROC, DOI 10.25625/2JETOA (v15), CC BY-SA 4.0. Province polygons: drawn by the author (names inferred from position). CAMP appears from ~201 Ma; the rest from ~134 Ma. Outcrop: CPRM/SGB in Brazil and GLiM (Hartmann and Moosdorf, 2012) elsewhere and in the Etendeka; intrusive bodies: GLiM; dykes: CPRM/SGB. Present-day outlines, rotated with the plates.') + '</div>' : '');
 }
 function entrarModo(antes) {            // vale para os dois botões de camada
   if (modoCamada() && !antes) {
     tocar(false); idade = 134; zoomAntes = zoom; zoom = corr ? 3.2 : 1.25;
     seguir = true; document.getElementById('seguir').classList.add('on');
   } else if (!modoCamada() && antes) zoom = zoomAntes;
-  else if (modoCamada() && idade > 134.5) idade = 134;
+  else if (corr && idade > 134.5) idade = 134;
+  else if (prov && idade > 201.5) idade = 134;
   sujo = true;
 }
 function ligarCorrelacao(v) { const antes = modoCamada(); corr = v; entrarModo(antes); }
@@ -400,12 +435,14 @@ let inicio = null;
 cv.onpointerdown = e => { arrasto = inicio = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); };
 cv.onpointerup = e => {
   arrasto = null;
-  if (!inicio || Math.hypot(e.clientX - inicio[0], e.clientY - inicio[1]) > 5 || !(prov && idade <= 134.5)) { inicio = null; return; }
+  if (!inicio || Math.hypot(e.clientX - inicio[0], e.clientY - inicio[1]) > 5 || !(prov && idade <= 201.5)) { inicio = null; return; }
   inicio = null;
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
   let melhor = null, d2 = 11 * 11;
   for (const a of acertos) { const d = (a[0] - x) ** 2 + (a[1] - y) ** 2; if (d <= d2) { d2 = d; melhor = a; } }
-  melhor ? abrirPop(melhor[2], e.clientX, e.clientY - r.top) : fecharPop();
+  if (melhor) { abrirPop(melhor[2], e.clientX, e.clientY - r.top); return; }
+  const dentro = hitsPol.filter(([f, pts]) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) if ((pts[i][1] > y) !== (pts[j][1] > y) && x < (pts[j][0] - pts[i][0]) * (y - pts[i][1]) / (pts[j][1] - pts[i][1]) + pts[i][0]) c = !c; return c; });
+  dentro.length ? abrirPolPop(dentro[0][0], e.clientX, e.clientY - r.top) : fecharPop();
 };
 cv.onpointercancel = () => { arrasto = inicio = null; };
 document.getElementById('legenda').addEventListener('click', e => {
@@ -453,7 +490,7 @@ const pedido = parseFloat(new URLSearchParams(location.search).get('ma'));
 if (Number.isFinite(pedido)) idade = Math.min(Math.max(pedido, 0), D.max);
 else setTimeout(() => { if (!corr && !prov) tocar(true); }, 1500);
 if (new URLSearchParams(location.search).get('correlacao') === '1') ligarCorrelacao(true);
-if (new URLSearchParams(location.search).get('provincia') === '1') ligarProvincia(true);
+if (new URLSearchParams(location.search).get('provincia') === '1') { ligarProvincia(true); if (Number.isFinite(pedido)) idade = Math.min(Math.max(pedido, 0), D.max); }
 window.__reg = {ir: a => { tocar(false); idade = a; desenhar(); }, tocar, onde: (n, a) => latLon(local(n, a))};
 requestAnimationFrame(quadro);
 </script></body></html>

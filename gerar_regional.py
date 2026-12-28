@@ -124,8 +124,15 @@ for aneis in prov["intrusivos"]:
     pid = placa_de(*aneis[0][len(aneis[0]) // 2][::-1])
     if pid is not None:
         prov_int.append([pid, [vetores(a) for a in aneis]])
-placas_prov = {p[0] for p in prov_exp} | {p[0] for p in prov_int} | {p[0] for p in prov_diq} | {p[0] for p in prov_amo}
-prov = dict(exposicao=prov_exp, intrusivos=prov_int, diques=prov_diq, amostras=prov_amo, nomes=prov["nomes"], meta=prov["meta"])
+prov_pol = []                                  # poligonais das provincias (montar_poligonais.py): [placa, aneis, nome, grupo, idade, lat]
+for pl in json.loads((AQUI / "poligonais.json").read_text(encoding="utf-8")):
+    pid = placa_de(pl["lat"], pl["lon"])
+    if pid is None:
+        print("poligonal sem placa:", pl["nome"])
+        continue
+    prov_pol.append([pid, [vetores(a) for a in pl["aneis"]], pl["nome"], pl["grupo"], pl["idade"], pl["lat"]])
+placas_prov = {p[0] for p in prov_pol} | {p[0] for p in prov_exp} | {p[0] for p in prov_int} | {p[0] for p in prov_diq} | {p[0] for p in prov_amo}
+prov = dict(poligonos=prov_pol, exposicao=prov_exp, intrusivos=prov_int, diques=prov_diq, amostras=prov_amo, nomes=prov["nomes"], meta=prov["meta"])
 
 idades = list(range(0, IDADE_MAX + 1, PASSO))
 rotacoes = {}
