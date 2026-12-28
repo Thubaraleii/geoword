@@ -37,7 +37,7 @@ body.claro .g[class*="c-"] > span:first-child { color:#4a5a6c; }
 body.claro .g[class*="c-"] button.on { color:#FFFFFF; }
 body.claro #legenda, body.claro #avisocorte, body.claro #quadro { background:rgba(255,255,255,.94); color:#071729; box-shadow:0 2px 10px rgba(0,0,0,.15); }
 body.claro #aviso, body.claro #avisocorte, body.claro #quadro small { color:#3a4a5c; border-color:#c8d0dc; }
-body.claro #qd, body.claro #leg-corr .fonte { color:#3a4a5c; }
+body.claro #qd, body.claro #leg-corr .fonte, body.claro #leg-prov .fonte { color:#3a4a5c; }
 body.claro #idade { color:#0a7fa3; }
  input[type=range] { accent-color:var(--ac); }
  #tempo-g { flex:1 1 100%; flex-wrap:nowrap; } #tempo { flex:1; min-width:120px; } #play { min-width:92px; font-weight:600; }
@@ -49,7 +49,7 @@ body.claro #idade { color:#0a7fa3; }
  #onde { font-size:14px; margin:4px 0 8px; font-variant-numeric:tabular-nums; }
  #quadro b { display:block; font-size:13px; } #qd { color:#c3d0dd; font-size:12px; }
  #legenda { right:12px; bottom:12px; max-width:min(300px, calc(100% - 24px)); font-size:12px; }
- #leg-corr { font-size:11px; } #leg-corr b { display:block; margin-bottom:4px; } #leg-corr i { flex-basis:11px; height:11px; } #leg-corr .fonte { color:#c3d0dd; margin-top:5px; font-size:10px; } [hidden] { display:none !important; }
+ #leg-corr { font-size:11px; } #leg-corr b { display:block; margin-bottom:4px; } #leg-corr i { flex-basis:11px; height:11px; } #leg-corr .fonte { color:#c3d0dd; margin-top:5px; font-size:10px; } #leg-prov { font-size:11px; } #leg-prov b { display:block; margin-bottom:4px; } #leg-prov i { flex:0 0 12px; height:12px; } #leg-prov .fonte { color:#c3d0dd; margin-top:5px; font-size:10px; } [hidden] { display:none !important; }
  .i { display:flex; gap:8px; align-items:center; margin:3px 0; } .i i { flex:0 0 14px; height:14px; border-radius:3px; }
  #aviso { font-size:11px; color:#c3d0dd; margin-top:7px; border-top:1px solid #24486b; padding-top:6px; }
  @media (max-width:700px) { #aviso { display:none; } #quadro { padding:7px 10px; } #idade { font-size:22px; } #onde { margin:2px 0 4px; font-size:12px; } #legenda { padding:6px 10px; font-size:11px; } .g span { display:none; } }
@@ -58,7 +58,7 @@ body.claro #idade { color:#0a7fa3; }
  <div id="tps-slot"></div>
  <div class="g c-tempo" id="paradas"><span>Momento</span></div>
  <div class="g c-camera"><span>Câmera</span><button id="seguir" class="on">Seguir Taió</button><button id="mais" aria-label="Aproximar">+</button><button id="menos" aria-label="Afastar">−</button></div>
- <div class="g c-camadas"><span>Camadas</span><button id="corr" class="noi18n" aria-pressed="false">Correlação</button></div>
+ <div class="g c-camadas"><span>Camadas</span><button id="prov" class="noi18n" aria-pressed="false">Província</button><button id="corr" class="noi18n" aria-pressed="false">Correlação</button></div>
  <div class="g c-fundo" id="tema"><span>Tema</span><button id="t-esc" class="on">Escuro</button><button id="t-cla">Claro</button></div>
  <div class="g c-tempo" id="tempo-g"><button id="play">▶ Rodar</button><input id="tempo" type="range" min="0" max="300" step="0.5" value="0" aria-label="Linha do tempo, de 300 milhões de anos até hoje"><select id="vel" aria-label="Velocidade"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
 </div>
@@ -72,6 +72,7 @@ body.claro #idade { color:#0a7fa3; }
   <div class="i"><i style="background:#ffe23c;border-radius:50%"></i>Etendeka (Namíbia)</div>
   </div>
   <div id="leg-corr" class="noi18n" hidden></div>
+  <div id="leg-prov" class="noi18n" hidden></div>
   <div id="aviso">Modelo de placas de Merdith et al. (2021), CC BY 4.0. Os contornos são os de hoje girados junto com as placas: <b>não são as costas nem os mares da época</b>. A latitude é mais confiável que a longitude, e a incerteza cresce com a idade. Idades das unidades aproximadas.</div>
  </div>
 </div>
@@ -165,9 +166,12 @@ function marca(v, cor, raio, texto) {
   cx.font = '600 13px Inter,Arial,sans-serif'; cx.lineWidth = 3.5; cx.strokeStyle = 'rgba(7,23,41,.9)';
   cx.strokeText(texto, p[0] + raio + 5, p[1] + 4); cx.fillStyle = '#fff'; cx.fillText(texto, p[0] + raio + 5, p[1] + 4);
 }
+const ATLANTICO = ida => {             // centro do Atlântico: ponto de hoje (3° N, 25° O) girado com a placa sul-americana
+  const q = rotacao(201, ida); return latLon(q ? girar(q, vetor(3, -25)) : vetor(3, -25));
+};
 function desenhar() {
   const taio = local('taio', idade), eten = local('etendeka', idade);
-  if (seguir) { const [la, lo] = latLon(taio); centro = corr ? [la - 4, lo + 4] : [la - 6, lo + 14]; }
+  if (seguir) { const [la, lo] = latLon(taio); centro = corr ? [la - 4, lo + 4] : prov ? ATLANTICO(idade) : [la - 6, lo + 14]; }
   base();
   cx.clearRect(0, 0, L, A);
   const mar = cx.createRadialGradient(MX - R * 0.3, MY - R * 0.3, R * 0.1, MX, MY, R);
@@ -177,7 +181,7 @@ function desenhar() {
   poligonos(COSTAS, '#c9b98f', '#c9b98f');
   paralelos();
   const rastro = []; for (let a = D.max; a > idade; a -= 2) rastro.push(local('taio', a)); rastro.push(taio);
-  if (camadaVisivel()) camada();
+  if (camadaVisivel()) { if (prov) provincia(); if (corr) camada(); }
   else { linhaEsferica(rastro, '#ff7a1a', 2.5); marca(eten, '#ffe23c', 5, 'Etendeka'); }
   textos();
   marca(taio, '#ff7a1a', 7, 'Taió');
@@ -197,8 +201,9 @@ function desenhar() {
 // ------------------------------------------------------------ correlação Paraná–Etendeka (botão "Correlação")
 const C = D.corr, COR_PR = ['#E8650F', '#F2B134', '#1F4E8C', '#5AA9E6'],
   COR_ET = ['#4D4D4D', '#FFFFFF', '#E8650F', '#5AA9E6', '#A8A8A8', '#1F4E8C'];   // grupo 1, 2, ... de cada rede
-let corr = false, zoomAntes = 1.5, textoAtual = '';
-const camadaVisivel = () => corr && idade <= 134.5;   // as amostras são rochas de ~134 Ma
+let corr = false, prov = false, zoomAntes = 1.5, textoAtual = '';
+const modoCamada = () => corr || prov;
+const camadaVisivel = () => (corr || prov) && idade <= 134.5;   // as amostras são rochas de ~134 Ma
 function arco(a, b) {
   const om = Math.acos(Math.min(1, Math.max(-1, ponto(a, b)))) || 1e-6, so = Math.sin(om);
   return Array.from({length: 41}, (_, i) => { const t = i / 40, p = Math.sin((1 - t) * om) / so, q = Math.sin(t * om) / so; return [0, 1, 2].map(k => p * a[k] + q * b[k]); });
@@ -232,20 +237,56 @@ function camada() {
     }
   });
 }
-function textos() {                     // botão e legenda, em PT ou EN
-  const chave = (ingles() ? 'en' : 'pt') + corr;
+// ------------------------------------------------------------ província Paraná–Etendeka (botão "Província")
+const P = D.prov;
+const vet = c => { const p = []; for (let i = 0; i < c.length; i += 3) p.push(norm([c[i], c[i + 1], c[i + 2]])); return p; };
+const PEXP = P.exposicao.map(([placa, aneis]) => ({placa, aneis: aneis.map(vet)})), PDIQ = P.diques.map(([placa, c]) => ({placa, p: vet(c)}));
+function provincia() {
+  const rot = {}, R_ = p => p in rot ? rot[p] : (rot[p] = rotacao(p, idade));
+  cx.fillStyle = 'rgba(196,92,24,.62)'; cx.strokeStyle = 'rgba(150,62,10,.95)'; cx.lineWidth = 0.9;
+  for (const f of PEXP) {
+    const q = R_(f.placa); if (!q) continue;
+    let ve = false; cx.beginPath();
+    for (const anel of f.aneis) {
+      const pts = anel.map(v => proj(girar(q, v))); if (pts.some(p => p[2] > 0)) ve = true;
+      pts.forEach((p, i) => i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])); cx.closePath();
+    }
+    if (ve) { cx.fill('evenodd'); cx.stroke(); }
+  }
+  cx.strokeStyle = '#ff4d4d'; cx.lineWidth = 1.1; cx.beginPath();
+  for (const f of PDIQ) {
+    const q = R_(f.placa); if (!q) continue;
+    let aberto = false;
+    for (const v of f.p) { const p = proj(girar(q, v)); if (p[2] <= 0) { aberto = false; continue; } aberto ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); aberto = true; }
+  }
+  cx.stroke();
+  cx.lineWidth = 0.7; cx.strokeStyle = 'rgba(7,23,41,.85)';
+  for (const [placa, x, y, z, t, perto] of P.amostras) {
+    const q = R_(placa); if (!q) continue;
+    const p = proj(girar(q, [x, y, z])); if (p[2] <= 0) continue;
+    cx.globalAlpha = perto ? 1 : 0.55; cx.beginPath();
+    if (t === 'v') { cx.arc(p[0], p[1], 2.3, 0, 7); cx.fillStyle = '#6ee7b7'; }
+    else if (t === 'i') { cx.rect(p[0] - 2.8, p[1] - 2.8, 5.6, 5.6); cx.fillStyle = '#ffd23f'; }
+    else { cx.moveTo(p[0], p[1] - 3.8); cx.lineTo(p[0] + 3.4, p[1] + 2.6); cx.lineTo(p[0] - 3.4, p[1] + 2.6); cx.closePath(); cx.fillStyle = '#d86bff'; }
+    cx.fill(); cx.stroke();
+  }
+  cx.globalAlpha = 1;
+}
+function textos() {                     // botões e legendas, em PT ou EN
+  const chave = (ingles() ? 'en' : 'pt') + corr + prov;
   if (chave === textoAtual) return;
   textoAtual = chave;
-  const botao = document.getElementById('corr');
-  botao.textContent = T('Correlação', 'Correlation'); botao.classList.toggle('on', corr); botao.setAttribute('aria-pressed', corr);
-  document.getElementById('leg-base').hidden = corr;
+  for (const [id, ligada, pt, en] of [['corr', corr, 'Correlação', 'Correlation'], ['prov', prov, 'Província', 'Province']]) {
+    const b = document.getElementById(id);
+    b.textContent = T(pt, en); b.classList.toggle('on', ligada); b.setAttribute('aria-pressed', ligada);
+  }
+  document.getElementById('leg-base').hidden = modoCamada();
   const caixa = document.getElementById('leg-corr');
   caixa.hidden = !corr;
-  if (!corr) return;
   const bola = i => '<i style="background:' + COR_PR[i] + ';border-radius:50%"></i>';
   const losango = i => '<i style="background:' + COR_ET[i] + ';transform:rotate(45deg) scale(.72);border-radius:0"></i>';
   const linha = (marcas, texto) => '<div class="i">' + marcas + '<span>' + texto + '</span></div>';
-  caixa.innerHTML = '<b>' + T('Paraná ● × Etendeka ◆ (redes neurais)', 'Paraná ● × Etendeka ◆ (neural networks)') + '</b>'
+  if (corr) caixa.innerHTML = '<b>' + T('Paraná ● × Etendeka ◆ (redes neurais)', 'Paraná ● × Etendeka ◆ (neural networks)') + '</b>'
     + linha(bola(0) + losango(2), 'SOM1 Pitanga, Urubici ↔ Khumib (SOM3) · ' + C.redes['3-1'] + '%')
     + linha(bola(2) + losango(5), 'SOM3 Gramado, Esmeralda ↔ Tafelberg (SOM6) · ' + C.redes['6-3'] + '%')
     + linha(bola(3) + losango(3), T('SOM4 primitivo ↔ SOM4 · ', 'SOM4 primitive ↔ SOM4 · ') + C.redes['4-4'] + T('% (fraca)', '% (weak)'))
@@ -253,18 +294,33 @@ function textos() {                     // botão e legenda, em PT ou EN
     + linha(losango(4) + losango(1) + losango(0), T('SOM5, 2 e 1 da Etendeka: quase sem par no Paraná', 'Etendeka SOM5, 2 and 1: hardly any match in Paraná'))
     + '<div class="fonte">' + T('Resultado exploratório. Paraná: banco GQMC. Etendeka: Owen-Smith et al. (2021), CC BY-SA 4.0. Amostras de ~134 Ma.',
       'Exploratory result. Paraná: GQMC database. Etendeka: Owen-Smith et al. (2021), CC BY-SA 4.0. Samples are ~134 Ma old.') + '</div>';
+  const cx2 = document.getElementById('leg-prov');
+  cx2.hidden = !prov;
+  if (!prov) return;
+  const n = t => P.amostras.filter(a => a[4] === t).length, total = P.meta.amostras_total, nf = x => x.toLocaleString(T('pt-BR', 'en-US'));
+  cx2.innerHTML = '<b>' + T('Província Paraná–Etendeka', 'Paraná–Etendeka Province') + '</b>'
+    + linha('<i style="background:rgba(196,92,24,.8);border:1px solid #963e0a"></i>', T('Exposição do Serra Geral no Brasil (CPRM) · ', 'Serra Geral outcrop in Brazil (CPRM) · ') + nf(P.meta.area_km2) + ' km²')
+    + linha('<i style="height:3px;margin:5px 0;background:#ff4d4d;border-radius:0"></i>', T('Diques (CPRM) · ', 'Dykes (CPRM) · ') + nf(P.diques.length))
+    + linha('<i style="background:#6ee7b7;border-radius:50%"></i>', T('Vulcânicas máficas (locais) · ', 'Mafic volcanics (sites) · ') + nf(n('v')))
+    + linha('<i style="background:#ffd23f;border-radius:1px"></i>', T('Intrusivas máficas: dolerito, gabro, norito · ', 'Mafic intrusives: dolerite, gabbro, norite · ') + nf(n('i')))
+    + linha('<i style="background:#d86bff;clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0"></i>', T('Ultramáficas (podem ser xenólitos do manto) · ', 'Ultramafic (may be mantle xenoliths) · ') + nf(n('u')))
+    + '<div class="fonte">' + T('Todas as máficas e ultramáficas do acervo GEOROC no Atlântico, de idades diversas, um ponto por local (' + nf(total) + ' análises em ' + nf(P.amostras.length) + ' locais); as longe da província ficam mais apagadas. GEOROC, DOI 10.25625/2JETOA (v15), CC BY-SA 4.0. Exposição e diques: CPRM/SGB, só no Brasil; Argentina, Paraguai, Uruguai e Etendeka ainda sem polígono (sem dado publicável). Contornos de hoje, girados com as placas.',
+      'All mafic and ultramafic samples of the GEOROC collection in the Atlantic, of mixed ages, one point per site (' + nf(total) + ' analyses at ' + nf(P.amostras.length) + ' sites); those far from the province are dimmed. GEOROC, DOI 10.25625/2JETOA (v15), CC BY-SA 4.0. Outcrop and dykes: CPRM/SGB, Brazil only; Argentina, Paraguay, Uruguay and Etendeka have no polygon yet (no publishable data). Present-day outlines, rotated with the plates.') + '</div>';
 }
-function ligarCorrelacao(v) {
-  corr = v;
-  if (v) {
-    tocar(false); idade = 134; zoomAntes = zoom; zoom = 3.2;
+function entrarModo(antes) {            // vale para os dois botões de camada
+  if (modoCamada() && !antes) {
+    tocar(false); idade = 134; zoomAntes = zoom; zoom = corr ? 3.2 : 1.25;
     seguir = true; document.getElementById('seguir').classList.add('on');
-  } else zoom = zoomAntes;
+  } else if (!modoCamada() && antes) zoom = zoomAntes;
+  else if (modoCamada() && idade > 134.5) idade = 134;
   sujo = true;
 }
+function ligarCorrelacao(v) { const antes = modoCamada(); corr = v; entrarModo(antes); }
+function ligarProvincia(v) { const antes = modoCamada(); prov = v; entrarModo(antes); }
 document.getElementById('t-esc').onclick = () => { document.body.classList.remove('claro'); document.getElementById('t-esc').classList.add('on'); document.getElementById('t-cla').classList.remove('on'); };
 document.getElementById('t-cla').onclick = () => { document.body.classList.add('claro'); document.getElementById('t-cla').classList.add('on'); document.getElementById('t-esc').classList.remove('on'); };
 document.getElementById('corr').onclick = () => ligarCorrelacao(!corr);
+document.getElementById('prov').onclick = () => ligarProvincia(!prov);
 
 // ------------------------------------------------------------ controles
 const botoes = PARADAS.map(([a, rotulo]) => {
@@ -280,7 +336,7 @@ document.getElementById('play').onclick = () => tocar(!tocando);
 document.getElementById('tempo').oninput = e => { tocar(false); idade = D.max - e.target.value; sujo = true; };
 document.getElementById('vel').onchange = e => vel = +e.target.value;
 document.getElementById('seguir').onclick = e => { seguir = !seguir; e.target.classList.toggle('on', seguir); sujo = true; };
-const aproximar = f => { zoom = Math.min(Math.max(zoom * f, 0.8), corr ? 12 : 6); sujo = true; };
+const aproximar = f => { zoom = Math.min(Math.max(zoom * f, 0.8), modoCamada() ? 12 : 6); sujo = true; };
 document.getElementById('mais').onclick = () => aproximar(1.25);
 document.getElementById('menos').onclick = () => aproximar(0.8);
 cv.addEventListener('wheel', e => { e.preventDefault(); aproximar(e.deltaY < 0 ? 1.12 : 1 / 1.12); }, {passive: false});
@@ -323,8 +379,9 @@ function quadro(agora) {
 tamanho();
 const pedido = parseFloat(new URLSearchParams(location.search).get('ma'));
 if (Number.isFinite(pedido)) idade = Math.min(Math.max(pedido, 0), D.max);
-else setTimeout(() => { if (!corr) tocar(true); }, 1500);
+else setTimeout(() => { if (!corr && !prov) tocar(true); }, 1500);
 if (new URLSearchParams(location.search).get('correlacao') === '1') ligarCorrelacao(true);
+if (new URLSearchParams(location.search).get('provincia') === '1') ligarProvincia(true);
 window.__reg = {ir: a => { tocar(false); idade = a; desenhar(); }, tocar, onde: (n, a) => latLon(local(n, a))};
 requestAnimationFrame(quadro);
 </script></body></html>

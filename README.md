@@ -10,6 +10,14 @@ O Paleomapa já não tem atalho no 3D regional: o acesso é pelo cartão GeoWorl
 
 O botão **Correlação** (ou `?correlacao=1` no endereço) mostra, a 134 Ma, os locais de amostras do Paraná e da Etendeka coloridos pelos grupos de duas redes neurais (SOM): a do projeto e a de Owen-Smith et al. (2021). As amostras da Etendeka foram classificadas pela rede do Paraná; a porcentagem na legenda é a parcela de cada grupo deles que cai no grupo ligado. Nas linhas, é a parcela das amostras de lá cuja amostra mais parecida do Paraná é do magmatipo ligado (para Tafelberg, Gramado ou Esmeralda). Diferenças entre laboratórios não foram calibradas. Os dados da camada estão em `correlacao.json` (só posição e grupo).
 
+## Província Paraná–Etendeka (exposição, diques e acervo máfico)
+
+O botão **Província** (ou `?provincia=1`) mostra, junto com as placas girando, a exposição atual do Serra Geral no Brasil (CPRM, 328 mil km² das unidades Pitanga, Paranapanema, Esmeralda, Torres, Chapecó, Jaguarão e indivisa), os diques (483 traços: Bacia do Paraná e Mapa Geológico do Brasil 1:2,5 M) e **todas as amostras máficas e ultramáficas do acervo GEOROC no Atlântico Sul e Norte** (28.680 análises em 5.977 locais, de idades variadas, um ponto por local). As que ficam perto da província ou das amostras do comparativo aparecem em cor cheia; as demais, apagadas. Círculo = vulcânica máfica, quadrado = intrusiva máfica (dolerito, gabro, norito), triângulo = ultramáfica (podem ser xenólitos do manto). Pode ficar ligado junto com a Correlação.
+
+Limites, ditos na própria legenda: a exposição e os diques cobrem só o Brasil. Argentina, Paraguai, Uruguai e a Etendeka ainda não têm polígono, porque o único vetor disponível (GLiM) não declara licença de redistribuição. As amostras não são todas da província e não têm a mesma idade: o ponto marca onde a rocha foi coletada, não a idade do magmatismo. Contornos de hoje, girados com as placas (não são as costas da época).
+
+Dados: `montar_provincia.py` gera `provincia.json` (só leitura das fontes); `gerar_regional.py` atribui a placa a cada peça.
+
 ## Momentos marcados
 
 | Momento | Idade usada | Latitude de Taió no modelo |
@@ -43,6 +51,8 @@ Abrir `reconstrucao_regional.html` no navegador. É um arquivo autônomo (cerca 
 | `gerar_regional.py` | Lê o modelo e monta a página |
 | `modelo_pagina.html` | Molde da página (desenho e controles) |
 | `correlacao.json` | Dados da camada de correlação |
+| `montar_provincia.py` | Monta `provincia.json` (exposição, diques, amostras GEOROC) |
+| `provincia.json` | Dados da camada Província |
 | `reconstrucao_regional.html` | Produto gerado |
 | `index.html` | Redireciona para o produto |
 
@@ -55,7 +65,7 @@ Abrir `reconstrucao_regional.html` no navegador. É um arquivo autônomo (cerca 
 
 ## Licença e uso
 
-Código: MIT. Produtos gerados (página e figuras): CC BY 4.0, com atribuição ao autor; `correlacao.json` e a camada de correlação, CC BY-SA 4.0. O modelo de placas é de Merdith et al. (2021), CC BY 4.0. O material é interpretativo, fornecido “como está”.
+Código: MIT. Produtos gerados (página e figuras): CC BY 4.0, com atribuição ao autor; `correlacao.json`, `provincia.json` e as camadas de correlação e de província, CC BY-SA 4.0 (herdada do GEOROC e de Owen-Smith et al.). O modelo de placas é de Merdith et al. (2021), CC BY 4.0. O material é interpretativo, fornecido “como está”.
 
 Bibliotecas e ferramentas de terceiros, com suas licenças: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
@@ -66,6 +76,8 @@ Bibliotecas e ferramentas de terceiros, com suas licenças: [`THIRD_PARTY_NOTICE
 | Merdith et al. (2021), modelo de placas v1.2.4 | Rotações, contornos de continentes e costas | CC BY 4.0 — Zenodo 10.5281/zenodo.13635864 |
 | Owen-Smith et al. (2021), *S. Afr. J. Geol.* 124(2), 481–498, material suplementar | Amostras da Etendeka na correlação | CC BY-SA 4.0 — Zenodo 10.25131/sajg.124.0034.sup-mat |
 | Banco geoquímico GQMC (planilha GQMC_PICC; autor do arquivo: Valdecir de Assis Janasi) | Amostras do Paraná na correlação | Publicados só posição e grupo |
+| CPRM/SGB — Geologia da Bacia do Paraná (litologia e estruturas) e Mapa Geológico do Brasil 1:2.500.000 | Exposição do Serra Geral e diques na camada Província | Dados abertos CPRM/SGB — citar a fonte |
+| GEOROC (Universidade de Göttingen), DOI 10.25625/2JETOA, versão 15 (2026-09), e as referências originais de cada análise | Amostras máficas e ultramáficas do Atlântico | CC BY-SA 4.0 |
 | Peate et al. (1992); Marsh et al. (2001); Rossetti et al. (2021) | Correlações entre magmatipos | Citação |
 
 ## Como citar

@@ -89,9 +89,42 @@ for lig in corr["ligacoes"]:
 corr["divisa"] = [[round(c, 5) for c in g.PointOnSphere(corr["divisa"], float(lon)).to_xyz()] for lon in np.linspace(12.3, 15.0, 20)]
 placas_corr = {p[0] for rede in ("parana", "etendeka") for p in corr[rede]} | {l[k] for l in corr["ligacoes"] for k in ("placa", "placa2")}
 
+# camada Provincia (provincia.json, de montar_provincia.py): exposicao, diques e amostras, cada peca com a sua placa
+def vetores(coords):
+    return [int(v) for c in coords for v in np.round(np.array(g.PointOnSphere(c[1], c[0]).to_xyz()) * 10000)]
+
+
+def placa_de(lat, lon):
+    r = no_modelo(lat, lon)
+    return None if r is None else r[0]
+
+
+prov = json.loads((AQUI / "provincia.json").read_text(encoding="utf-8"))
+prov_exp = []
+for aneis in prov["exposicao"]:
+    pid = placa_de(*aneis[0][len(aneis[0]) // 2][::-1])
+    if pid is not None:
+        prov_exp.append([pid, [vetores(a) for a in aneis]])
+prov_diq = []
+for linha in prov["diques"]:
+    pid = placa_de(*linha[len(linha) // 2][::-1])
+    if pid is not None:
+        prov_diq.append([pid, vetores(linha)])
+prov_amo = []
+sem_placa = 0
+for lat, lon, t, perto, n in prov["amostras"]:
+    m = no_modelo(lat, lon)
+    if m:
+        prov_amo.append([m[0], *m[1], t, perto, n])
+    else:
+        sem_placa += 1                       # fora dos poligonos estaticos do modelo (crosta oceanica): nao da para girar
+print(f"amostras da provincia: {len(prov_amo)} com placa, {sem_placa} sem placa (ficam de fora)")
+placas_prov = {p[0] for p in prov_exp} | {p[0] for p in prov_diq} | {p[0] for p in prov_amo}
+prov = dict(exposicao=prov_exp, diques=prov_diq, amostras=prov_amo, meta=prov["meta"])
+
 idades = list(range(0, IDADE_MAX + 1, PASSO))
 rotacoes = {}
-for pid in sorted({c[0] for c in continentes + costas} | {v["placa"] for v in locais.values()} | placas_corr):
+for pid in sorted({c[0] for c in continentes + costas} | {v["placa"] for v in locais.values()} | placas_corr | placas_prov):
     q = []
     for a in idades:
         r = rm.get_rotation(float(a), pid, anchor_plate_id=0, use_identity_for_missing_plate_ids=False)
@@ -104,7 +137,7 @@ for pid in sorted({c[0] for c in continentes + costas} | {v["placa"] for v in lo
         q.append([round(float(v), 5) for v in (np.cos(ang / 2), x * s, y * s, z * s)])
     rotacoes[pid] = q
 
-dados = dict(passo=PASSO, max=IDADE_MAX, continentes=continentes, costas=costas, rotacoes=rotacoes, locais=locais, corr=corr)
+dados = dict(passo=PASSO, max=IDADE_MAX, continentes=continentes, costas=costas, rotacoes=rotacoes, locais=locais, corr=corr, prov=prov)
 pagina = (AQUI / "modelo_pagina.html").read_text(encoding="utf-8").replace("__DADOS__", json.dumps(dados, separators=(",", ":")))
 SAIDA = AQUI / "reconstrucao_regional.html"
 SAIDA.write_text(pagina, encoding="utf-8")
