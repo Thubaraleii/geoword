@@ -274,7 +274,7 @@ function poligonaisProvincias(R_) {          // poligonais do autor: CAMP (~201 
     if (!vis[f.grupo] || idade > f.ida + 0.5 || !vis[f.lat >= 0 ? 'N' : 'S']) continue;
     const q = R_(f.placa); if (!q) continue;
     const camp = f.grupo === 'camp';
-    cx.fillStyle = camp ? 'rgba(255,111,216,.20)' : 'rgba(255,180,84,.16)'; cx.strokeStyle = camp ? '#ff6fd8' : '#ffb454'; cx.lineWidth = 1.6; cx.setLineDash([6, 4]);
+    cx.fillStyle = camp ? 'rgba(255,111,216,.20)' : 'rgba(230,81,0,.18)'; cx.strokeStyle = camp ? '#ff6fd8' : '#e65100'; cx.lineWidth = 1.6; cx.setLineDash([6, 4]);
     let ve = false; cx.beginPath(); const frente = [];
     f.aneis.forEach((anel, k) => {
       const pts = anel.map(v => proj(girar(q, v))); if (pts.some(p => p[2] > 0)) ve = true;
@@ -291,7 +291,7 @@ function provincia() {
   poligonaisProvincias(R_);
   if (!pe) { acertos = []; return; }
   if (vis.S && vis.expo) poligonos2(PEXP, R_, 'rgba(196,92,24,.62)', 'rgba(150,62,10,.95)');
-  if (vis.S && vis.intr) poligonos2(PINT, R_, 'rgba(255,210,63,.55)', 'rgba(255,210,63,.95)');
+  if (vis.S && vis.intr) poligonos2(PINT, R_, 'rgba(47,123,255,.45)', 'rgba(120,170,255,1)');
   if (vis.S && vis.diq) {
     cx.strokeStyle = '#ff4d4d'; cx.lineWidth = 1.1; cx.beginPath();
     for (const f of PDIQ) {
@@ -310,7 +310,7 @@ function provincia() {
     acertos.push([p[0], p[1], k]);
     cx.globalAlpha = perto ? 1 : 0.55; cx.beginPath();
     if (t === 'v') { cx.arc(p[0], p[1], 2.3, 0, 7); cx.fillStyle = '#6ee7b7'; }
-    else if (t === 'i') { cx.rect(p[0] - 2.8, p[1] - 2.8, 5.6, 5.6); cx.fillStyle = '#ffd23f'; }
+    else if (t === 'i') { cx.rect(p[0] - 2.8, p[1] - 2.8, 5.6, 5.6); cx.fillStyle = '#2f7bff'; }
     else { cx.moveTo(p[0], p[1] - 3.8); cx.lineTo(p[0] + 3.4, p[1] + 2.6); cx.lineTo(p[0] - 3.4, p[1] + 2.6); cx.closePath(); cx.fillStyle = '#d86bff'; }
     cx.fill(); cx.stroke();
   });
@@ -331,7 +331,7 @@ function posicionarPop(e, x, y) {
 }
 function abrirPolPop(f, x, y) {
   const camp = f.grupo === 'camp', e = document.getElementById('pop');
-  e.innerHTML = '<button class="x" aria-label="' + T('Fechar', 'Close') + '">×</button><b style="color:' + (camp ? '#ff6fd8' : '#ffb454') + '">' + f.nome + '</b>'
+  e.innerHTML = '<button class="x" aria-label="' + T('Fechar', 'Close') + '">×</button><b style="color:' + (camp ? '#ff6fd8' : '#e65100') + '">' + f.nome + '</b>'
     + '<div>' + (camp ? T('Província Magmática do Atlântico Central (CAMP)', 'Central Atlantic Magmatic Province (CAMP)') : T('Província Paraná–Etendeka', 'Paraná–Etendeka Province')) + '</div>'
     + '<div>' + T('Magmatismo de ~', 'Magmatism at ~') + f.ida + ' Ma ' + T('(idade aproximada)', '(approximate age)') + '</div>'
     + '<div class="fonte">' + T('Poligonal do projeto, desenhada pelo autor. O nome da região é inferido pela posição (a camada não tem nomes). Contorno de hoje, girado com a placa.', 'Project polygon, drawn by the author. The region name is inferred from its position (the layer has no names). Present-day outline, rotated with the plate.') + '</div>';
@@ -340,7 +340,7 @@ function abrirPolPop(f, x, y) {
 function abrirPop(k, x, y) {
   const a = P.amostras[k], [, , , , t, perto, n, det, la, lo] = a, nf = v => v.toLocaleString(T('pt-BR', 'en-US'));
   const tipo = {v: T('Vulcânica máfica', 'Mafic volcanic'), i: T('Intrusiva máfica', 'Mafic intrusive'), u: T('Ultramáfica (pode ser xenólito do manto)', 'Ultramafic (may be a mantle xenolith)')}[t];
-  const cor = {v: '#6ee7b7', i: '#ffd23f', u: '#d86bff'}[t];
+  const cor = {v: '#6ee7b7', i: '#2f7bff', u: '#d86bff'}[t];
   const rochas = det.map(([i, c]) => '<li>' + (ingles() ? P.nomes[i] : (ROCHA_PT[P.nomes[i].toLowerCase()] || P.nomes[i])) + ' · ' + nf(c) + '</li>').join('');
   const h = (la < 0 ? -la + '° S' : la + '° N') + ', ' + (lo < 0 ? -lo + '° O' : lo + '° L');
   const e = document.getElementById('pop');
@@ -385,12 +385,12 @@ function textos() {                     // botões e legendas, em PT ou EN
   cx2.innerHTML = cab('prov', T('Províncias magmáticas', 'Magmatic provinces'))
     + '<div class="regs">' + reg('N', 'Atlântico Norte', 'North Atlantic', nr(true)) + reg('S', 'Atlântico Sul', 'South Atlantic', nr(false)) + '</div>'
     + lin('camp', '<i style="border:2px dashed #ff6fd8;background:rgba(255,111,216,.2)"></i>', T('CAMP, poligonais (~201 Ma) · ', 'CAMP, polygons (~201 Ma) · ') + nf(PPOL.filter(f => f.grupo === 'camp').length))
-    + lin('pe', '<i style="border:2px dashed #ffb454;background:rgba(255,180,84,.2)"></i>', T('Paraná–Etendeka, poligonais (~134 Ma) · ', 'Paraná–Etendeka, polygons (~134 Ma) · ') + nf(PPOL.filter(f => f.grupo === 'pe').length))
+    + lin('pe', '<i style="border:2px dashed #e65100;background:rgba(230,81,0,.25)"></i>', T('Paraná–Etendeka, poligonais (~134 Ma) · ', 'Paraná–Etendeka, polygons (~134 Ma) · ') + nf(PPOL.filter(f => f.grupo === 'pe').length))
     + lin('expo', '<i style="background:rgba(196,92,24,.8);border:1px solid #963e0a"></i>', T('Exposição do Serra Geral · ', 'Serra Geral outcrop · ') + nf(P.meta.area_km2) + ' km²')
-    + lin('intr', '<i style="background:rgba(255,210,63,.6);border:1px solid #ffd23f"></i>', T('Corpos intrusivos básicos (GLiM) · ', 'Basic intrusive bodies (GLiM) · ') + nf(P.meta.n_intrusivos))
+    + lin('intr', '<i style="background:rgba(47,123,255,.5);border:1px solid #2f7bff"></i>', T('Corpos intrusivos básicos (GLiM) · ', 'Basic intrusive bodies (GLiM) · ') + nf(P.meta.n_intrusivos))
     + lin('diq', '<i style="height:3px;margin:5px 0;background:#ff4d4d;border-radius:0"></i>', T('Diques (CPRM) · ', 'Dykes (CPRM) · ') + nf(P.diques.length))
     + lin('v', '<i style="background:#6ee7b7;border-radius:50%"></i>', T('Vulcânicas máficas · ', 'Mafic volcanics · ') + nf(n('v')))
-    + lin('i', '<i style="background:#ffd23f;border-radius:1px"></i>', T('Intrusivas máficas · ', 'Mafic intrusives · ') + nf(n('i')))
+    + lin('i', '<i style="background:#2f7bff;border-radius:1px"></i>', T('Intrusivas máficas · ', 'Mafic intrusives · ') + nf(n('i')))
     + lin('u', '<i style="background:#d86bff;clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0"></i>', T('Ultramáficas · ', 'Ultramafic · ') + nf(n('u')))
     + '<div class="dica">' + T('Toque numa linha para ocultar; toque num ponto para ver o local. Norte/Sul filtra pela latitude de hoje (o Sul inclui a exposição e os diques).', 'Tap a row to hide it; tap a point to see its site. North/South filters by present-day latitude (South includes the outcrop and dykes).') + '</div>'
     + (ajuda.prov ? '<div class="fonte">' + T('Pontos: todas as máficas e ultramáficas do acervo GEOROC no Atlântico, de idades diversas, um por local (' + nf(total) + ' análises em ' + nf(P.amostras.length) + ' locais); as longe da província ficam mais apagadas. Vulcânicas: basalto e afins; intrusivas: dolerito, gabro, norito; ultramáficas podem ser xenólitos do manto. GEOROC, DOI 10.25625/2JETOA (v15), CC BY-SA 4.0. Poligonais das províncias: desenhadas pelo autor (nomes inferidos pela posição). CAMP aparece a partir de ~201 Ma; o resto, a partir de ~134 Ma. Exposição: CPRM/SGB no Brasil e GLiM (Hartmann e Moosdorf, 2012) nas demais áreas e na Etendeka; corpos intrusivos: GLiM; diques: CPRM/SGB. Contornos de hoje, girados com as placas.',
