@@ -288,6 +288,40 @@ function poligonaisProvincias(R_) {          // poligonais do autor: CAMP (~201 
     cx.setLineDash([]);
   }
 }
+function envolvente(R_, grupo, cor, texto, PAD) {     // contorno grande em volta de toda a província (Paraná+Etendeka ou CAMP); acompanha as placas e se divide quando elas se afastam
+  if (!vis[grupo]) return;
+  const porPlaca = {};
+  for (const f of PPOL) {
+    if (f.grupo !== grupo || idade > f.ida + 0.5 || !vis[f.lat >= 0 ? 'N' : 'S']) continue;
+    const q = R_(f.placa); if (!q) continue;
+    f.aneis.forEach(anel => anel.forEach(v => { const p = proj(girar(q, v)); if (p[2] > 0) (porPlaca[f.placa] = porPlaca[f.placa] || []).push([p[0], p[1]]); }));
+  }
+  let gr = Object.values(porPlaca), junta = true;                              // junta as placas cujos pontos estão a menos de ~110 px
+  const perto = (a, b) => { for (const u of a) for (const w of b) if (Math.hypot(u[0] - w[0], u[1] - w[1]) < 110) return true; return false; };
+  while (junta) { junta = false; for (let i = 0; i < gr.length && !junta; i++) for (let j = i + 1; j < gr.length; j++) if (perto(gr[i], gr[j])) { gr[i] = gr[i].concat(gr[j]); gr.splice(j, 1); junta = true; break; } }
+  const W = cx.canvas.clientWidth;
+  for (const pts of gr) {
+    if (pts.length < 6) continue;
+    pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), baixo = [], cima = [];
+    for (const p of pts) { while (baixo.length > 1 && cr(baixo[baixo.length - 2], baixo[baixo.length - 1], p) <= 0) baixo.pop(); baixo.push(p); }
+    for (const p of pts.slice().reverse()) { while (cima.length > 1 && cr(cima[cima.length - 2], cima[cima.length - 1], p) <= 0) cima.pop(); cima.push(p); }
+    const h = baixo.slice(0, -1).concat(cima.slice(0, -1)); if (h.length < 3) continue;
+    const mx = h.reduce((s, p) => s + p[0], 0) / h.length, my = h.reduce((s, p) => s + p[1], 0) / h.length;
+    const g = h.map(p => { const dx = p[0] - mx, dy = p[1] - my, d = Math.hypot(dx, dy) || 1; return [p[0] + dx / d * PAD, p[1] + dy / d * PAD]; });
+    cx.save(); cx.beginPath();
+    const n = g.length, med = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const m0 = med(g[n - 1], g[0]); cx.moveTo(m0[0], m0[1]);
+    for (let i = 0; i < n; i++) { const m = med(g[i], g[(i + 1) % n]); cx.quadraticCurveTo(g[i][0], g[i][1], m[0], m[1]); }
+    cx.closePath(); cx.fillStyle = cor + '14'; cx.fill();
+    cx.lineWidth = 3.4; cx.strokeStyle = cor; cx.setLineDash([16, 8]); cx.lineJoin = 'round'; cx.stroke(); cx.setLineDash([]);
+    const topo = g.reduce((a, p) => p[1] < a[1] ? p : a, g[0]), alto = topo[1] < 190;     // sob a faixa do título/legenda: usa o centro
+    cx.font = 'bold 21px Inter,Arial,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = alto ? 'middle' : 'bottom'; cx.lineWidth = 5; cx.strokeStyle = 'rgba(7,23,41,.92)';
+    const tx = Math.max(70, Math.min(W - 70, alto ? mx : topo[0])), ty = alto ? my : topo[1] - 6;
+    cx.strokeText(texto, tx, ty); cx.fillStyle = cor; cx.fillText(texto, tx, ty);
+    cx.restore();
+  }
+}
 function provincia() {
   const rot = {}, R_ = p => p in rot ? rot[p] : (rot[p] = rotacao(p, idade));
   const pe = idade <= 134.5;                   // o magmatismo Paraná–Etendeka (~134 Ma) só aparece daí em diante; o CAMP (~201 Ma), já nos pontos abaixo
@@ -319,6 +353,8 @@ function provincia() {
     cx.fill(); cx.stroke();
   });
   cx.globalAlpha = 1;
+  envolvente(R_, 'camp', '#ff6fd8', 'CAMP', 30);
+  envolvente(R_, 'pe', '#ff8a2a', 'Paraná–Etendeka', 46);
 }
 // pop-up de cada ponto (clique): rochas do local, número de análises, posição de hoje e situação
 const ROCHA_PT = {'basalt': 'Basalto', 'alkali basalt': 'Basalto alcalino', 'tholeiitic basalt': 'Basalto toleítico', 'transitional basalt': 'Basalto transicional',
