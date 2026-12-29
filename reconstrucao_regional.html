@@ -70,7 +70,7 @@ body.claro #idade { color:#0a7fa3; }
  <div id="tps-slot"></div>
  <div class="g c-tempo" id="paradas"><span>Momento</span></div>
  <div class="g c-camera"><span>Câmera</span><button id="seguir" class="on">Seguir Taió</button><button id="mais" aria-label="Aproximar">+</button><button id="menos" aria-label="Afastar">−</button></div>
- <div class="g c-camadas"><span>Camadas</span><button id="prov" class="noi18n" aria-pressed="false">Província</button><button id="corr" class="noi18n" aria-pressed="false">Correlação</button><button id="roch" class="noi18n" aria-pressed="false">Rochas</button></div>
+ <div class="g c-camadas"><span>Camadas</span><button id="prov" class="noi18n" aria-pressed="false">Província</button><button id="corr" class="noi18n" aria-pressed="false">Correlação</button><button id="roch" class="noi18n" aria-pressed="false">Rochas</button><button id="traj" class="noi18n on" aria-pressed="true">Trajeto de Taió</button></div>
  <div class="g c-fundo" id="tema"><span>Tema</span><button id="t-esc" class="on">Escuro</button><button id="t-cla">Claro</button></div>
  <div class="g c-tempo" id="tempo-g"><button id="play">▶ Rodar</button><input id="tempo" type="range" min="0" max="300" step="0.5" value="0" aria-label="Linha do tempo, de 300 milhões de anos até hoje"><select id="vel" aria-label="Velocidade"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
 </div>
@@ -200,7 +200,7 @@ function desenhar() {
   paralelos();
   const rastro = []; for (let a = D.max; a > idade; a -= 2) rastro.push(local('taio', a)); rastro.push(taio);
   if (camadaVisivel()) { if (prov) provincia(); if (corr && idade <= 134.5) camada(); }
-  else { linhaEsferica(rastro, '#ff7a1a', 2.5); marca(eten, '#ffe23c', 5, 'Etendeka'); }
+  else { if (trajeto) linhaEsferica(rastro, '#ff7a1a', 2.5); marca(eten, '#ffe23c', 5, 'Etendeka'); }
   textos();
   marca(taio, '#ff7a1a', 7, 'Taió');
   const [lat] = latLon(taio);
@@ -219,7 +219,7 @@ function desenhar() {
 // ------------------------------------------------------------ correlação Paraná–Etendeka (botão "Correlação")
 const C = D.corr, COR_PR = ['#E8650F', '#F2B134', '#1F4E8C', '#5AA9E6'],
   COR_ET = ['#4D4D4D', '#FFFFFF', '#E8650F', '#5AA9E6', '#A8A8A8', '#1F4E8C'];   // grupo 1, 2, ... de cada rede
-let corr = false, prov = false, rocha = false, zoomAntes = 1.5, textoAtual = '';
+let corr = false, prov = false, rocha = false, trajeto = true, zoomAntes = 1.5, textoAtual = '';
 const modoCamada = () => corr || prov;
 const camadaVisivel = () => (corr && idade <= 134.5) || (prov && idade <= 201.5);   // as amostras são rochas de ~134 Ma
 function arco(a, b) {
@@ -443,10 +443,10 @@ function abrirPop(k, x, y) {
   posicionarPop(e, x, y); popInfo = {k, idade};
 }
 function textos() {                     // botões e legendas, em PT ou EN
-  const chave = (ingles() ? 'en' : 'pt') + corr + prov + rocha + JSON.stringify(vis) + JSON.stringify(vr) + JSON.stringify(ajuda);
+  const chave = (ingles() ? 'en' : 'pt') + corr + prov + rocha + trajeto + JSON.stringify(vis) + JSON.stringify(vr) + JSON.stringify(ajuda);
   if (chave === textoAtual) return;
   textoAtual = chave; fecharPop();
-  for (const [id, ligada, pt, en] of [['corr', corr, 'Correlação', 'Correlation'], ['prov', prov, 'Província', 'Province'], ['roch', rocha, 'Rochas', 'Rocks']]) {
+  for (const [id, ligada, pt, en] of [['corr', corr, 'Correlação', 'Correlation'], ['prov', prov, 'Província', 'Province'], ['roch', rocha, 'Rochas', 'Rocks'], ['traj', trajeto, 'Trajeto de Taió', 'Taió track']]) {
     const b = document.getElementById(id);
     b.textContent = T(pt, en); b.classList.toggle('on', ligada); b.setAttribute('aria-pressed', ligada);
   }
@@ -520,6 +520,7 @@ document.getElementById('t-cla').onclick = () => { document.body.classList.add('
 document.getElementById('corr').onclick = () => ligarCorrelacao(!corr);
 document.getElementById('prov').onclick = () => ligarProvincia(!prov);
 document.getElementById('roch').onclick = () => { rocha = !rocha; sujo = true; };
+document.getElementById('traj').onclick = () => { trajeto = !trajeto; sujo = true; };
 
 // ------------------------------------------------------------ controles
 const botoes = PARADAS.map(([a, rotulo, , , camada]) => {
