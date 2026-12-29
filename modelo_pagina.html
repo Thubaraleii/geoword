@@ -37,7 +37,7 @@ body.claro .g[class*="c-"] > span:first-child { color:#4a5a6c; }
 body.claro .g[class*="c-"] button.on { color:#FFFFFF; }
 body.claro #legenda, body.claro #avisocorte, body.claro #quadro { background:rgba(255,255,255,.94); color:#071729; box-shadow:0 2px 10px rgba(0,0,0,.15); }
 body.claro #aviso, body.claro #avisocorte, body.claro #quadro small { color:#3a4a5c; border-color:#c8d0dc; }
-body.claro #qd, body.claro #leg-corr .fonte, body.claro #leg-prov .fonte { color:#3a4a5c; }
+body.claro #qd, body.claro #leg-corr .fonte, body.claro #leg-prov .fonte, body.claro #leg-roch .fonte { color:#3a4a5c; }
 body.claro #idade { color:#0a7fa3; }
  input[type=range] { accent-color:var(--ac); }
  #tempo-g { flex:1 1 100%; flex-wrap:nowrap; } #tempo { flex:1; min-width:120px; } #play { min-width:92px; font-weight:600; }
@@ -55,6 +55,10 @@ body.claro #idade { color:#0a7fa3; }
  #leg-prov .regs { display:flex; gap:6px; margin:2px 0 4px; } #leg-prov .reg { flex:1; width:auto; border:1px solid #8fa3b8; justify-content:center; text-align:center; font-size:11px; } #leg-prov .reg:not(.off) { background:rgba(143,163,184,.28); }
  #leg-corr .lin { width:100%; min-height:28px; margin:0 0 4px; padding:2px 4px; background:none; border:0; border-radius:6px; color:inherit; font:inherit; text-align:left; cursor:pointer; } #leg-corr .lin:hover { background:rgba(143,163,184,.18); } #leg-corr .lin.off { opacity:.4; } #leg-corr .lin.off span { text-decoration:line-through; }
  #leg-prov .filtro.off { opacity:1; } #leg-prov .filtro.off span { text-decoration:none; }
+ #leg-roch { font-size:11px; } #leg-roch .cab { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:2px; } #leg-roch .cab b { margin:0; } #leg-roch .fonte { color:#c3d0dd; margin-top:5px; font-size:10px; }
+ #leg-roch .pre { display:flex; gap:6px; margin:2px 0 4px; } #leg-roch .pre button { flex:1; min-height:28px; padding:2px 6px; font-size:11px; border:1px solid #8fa3b8; background:none; color:inherit; }
+ #leg-roch .grade { display:grid; grid-template-columns:1fr 1fr; gap:0 6px; } #leg-roch .grp { grid-column:1 / -1; font-size:9px; letter-spacing:.07em; text-transform:uppercase; color:#8fa3b8; margin-top:3px; }
+ #leg-roch .lin { display:flex; gap:7px; align-items:center; width:100%; min-height:28px; margin:0; padding:2px 4px; background:none; border:0; border-radius:6px; color:inherit; font:inherit; text-align:left; cursor:pointer; } #leg-roch .lin:hover { background:rgba(143,163,184,.18); } #leg-roch .lin.off { opacity:.4; } #leg-roch .lin.off span { text-decoration:line-through; } #leg-roch i { flex:0 0 12px; height:12px; border-radius:2px; }
  #pop { position:fixed; z-index:20; max-width:260px; padding:10px 12px; border:1px solid #8fa3b8; border-radius:10px; background:rgba(7,23,41,.96); color:#e6eef7; font-size:12px; box-shadow:0 4px 18px rgba(0,0,0,.5); } #pop b { display:block; margin-bottom:3px; padding-right:26px; } #pop ul { margin:2px 0 4px 16px; padding:0; } #pop .fonte { color:#c3d0dd; font-size:10px; margin-top:5px; }
  #pop .x { position:absolute; top:2px; right:2px; width:28px; height:28px; border:0; background:none; color:inherit; font-size:18px; cursor:pointer; } body.claro #pop { background:rgba(255,255,255,.97); color:#071729; } body.claro #pop .fonte { color:#3a4a5c; }
  [hidden] { display:none !important; }
@@ -66,7 +70,7 @@ body.claro #idade { color:#0a7fa3; }
  <div id="tps-slot"></div>
  <div class="g c-tempo" id="paradas"><span>Momento</span></div>
  <div class="g c-camera"><span>Câmera</span><button id="seguir" class="on">Seguir Taió</button><button id="mais" aria-label="Aproximar">+</button><button id="menos" aria-label="Afastar">−</button></div>
- <div class="g c-camadas"><span>Camadas</span><button id="prov" class="noi18n" aria-pressed="false">Província</button><button id="corr" class="noi18n" aria-pressed="false">Correlação</button></div>
+ <div class="g c-camadas"><span>Camadas</span><button id="prov" class="noi18n" aria-pressed="false">Província</button><button id="corr" class="noi18n" aria-pressed="false">Correlação</button><button id="roch" class="noi18n" aria-pressed="false">Rochas</button></div>
  <div class="g c-fundo" id="tema"><span>Tema</span><button id="t-esc" class="on">Escuro</button><button id="t-cla">Claro</button></div>
  <div class="g c-tempo" id="tempo-g"><button id="play">▶ Rodar</button><input id="tempo" type="range" min="0" max="300" step="0.5" value="0" aria-label="Linha do tempo, de 300 milhões de anos até hoje"><select id="vel" aria-label="Velocidade"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
 </div>
@@ -80,6 +84,7 @@ body.claro #idade { color:#0a7fa3; }
   <div class="i"><i style="background:#ffe23c;border-radius:50%"></i>Etendeka (Namíbia)</div>
   </div>
   <div id="leg-corr" class="noi18n" hidden></div>
+  <div id="leg-roch" class="noi18n" hidden></div>
   <div id="leg-prov" class="noi18n" hidden></div>
   <div id="pop" class="noi18n" hidden></div>
   <div id="aviso">Modelo de placas de Merdith et al. (2021), CC BY 4.0. Os contornos são os de hoje girados junto com as placas: <b>não são as costas nem os mares da época</b>. A latitude é mais confiável que a longitude, e a incerteza cresce com a idade. Idades das unidades aproximadas.</div>
@@ -191,6 +196,7 @@ function desenhar() {
   cx.beginPath(); cx.arc(MX, MY, R, 0, 7); cx.fillStyle = mar; cx.fill();
   poligonos(CONT, '#3d6a85', '#3d6a85');
   poligonos(COSTAS, '#c9b98f', '#c9b98f');
+  if (rocha) rochas();
   paralelos();
   const rastro = []; for (let a = D.max; a > idade; a -= 2) rastro.push(local('taio', a)); rastro.push(taio);
   if (camadaVisivel()) { if (prov) provincia(); if (corr && idade <= 134.5) camada(); }
@@ -213,7 +219,7 @@ function desenhar() {
 // ------------------------------------------------------------ correlação Paraná–Etendeka (botão "Correlação")
 const C = D.corr, COR_PR = ['#E8650F', '#F2B134', '#1F4E8C', '#5AA9E6'],
   COR_ET = ['#4D4D4D', '#FFFFFF', '#E8650F', '#5AA9E6', '#A8A8A8', '#1F4E8C'];   // grupo 1, 2, ... de cada rede
-let corr = false, prov = false, zoomAntes = 1.5, textoAtual = '';
+let corr = false, prov = false, rocha = false, zoomAntes = 1.5, textoAtual = '';
 const modoCamada = () => corr || prov;
 const camadaVisivel = () => (corr && idade <= 134.5) || (prov && idade <= 201.5);   // as amostras são rochas de ~134 Ma
 function arco(a, b) {
@@ -249,6 +255,48 @@ function camada() {
     }
   });
 }
+// ------------------------------------------------------------ rochas do mundo (botão "Rochas"): litologia de hoje girada com as placas
+const ROCHAS = [                         // [código GLiM, grupo, cor, nome PT, nome EN]
+  ['su', 'sed', '#e8d9a0', 'Sedimentos inconsolidados', 'Unconsolidated sediments'], ['ss', 'sed', '#d9a066', 'Sedimentares siliciclásticas', 'Siliciclastic sedimentary'],
+  ['sc', 'sed', '#6fb3d9', 'Sedimentares carbonáticas', 'Carbonate sedimentary'], ['sm', 'sed', '#b59a7a', 'Sedimentares mistas', 'Mixed sedimentary'], ['ev', 'sed', '#c77dff', 'Evaporitos', 'Evaporites'],
+  ['py', 'vul', '#ff9d6e', 'Piroclásticas', 'Pyroclastics'], ['va', 'vul', '#ff6b8a', 'Vulcânicas ácidas', 'Acid volcanics'], ['vi', 'vul', '#e0457b', 'Vulcânicas intermediárias', 'Intermediate volcanics'],
+  ['vb', 'vul', '#22b573', 'Vulcânicas básicas', 'Basic volcanics'],
+  ['pa', 'plu', '#f6a5c0', 'Plutônicas ácidas', 'Acid plutonics'], ['pi', 'plu', '#d06fd0', 'Plutônicas intermediárias', 'Intermediate plutonics'], ['pb', 'plu', '#2f7bff', 'Plutônicas básicas', 'Basic plutonics'],
+  ['mt', 'met', '#8a7fd1', 'Metamórficas', 'Metamorphics']];
+const GRUPOS_R = {sed: ['Sedimentares', 'Sedimentary'], vul: ['Vulcânicas', 'Volcanic'], plu: ['Plutônicas', 'Plutonic'], met: ['Metamórficas', 'Metamorphic']};
+const IGNEAS = ['py', 'va', 'vi', 'vb', 'pa', 'pi', 'pb'];
+const vr = {}; ROCHAS.forEach(r => vr[r[0]] = true);                         // classes ligadas na legenda
+let GEO = null;                                                              // decodificada só ao ligar a camada
+function decodificarRochas() {
+  if (GEO || !D.geo) return;
+  const por = Object.fromEntries(D.geo.classes.map(c => [c, []]));
+  for (const [placa, k, aneis] of D.geo.pecas) {
+    por[D.geo.classes[k]].push({placa, aneis: aneis.map(a => { const p = []; let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; p.push(vetor(y / 100, x / 100)); } return p; })});
+  }
+  GEO = por;
+}
+function rochas() {
+  decodificarRochas(); if (!GEO) return;
+  const rot = {}, R_ = p => p in rot ? rot[p] : (rot[p] = rotacao(p, idade));
+  for (const [cod, , cor] of ROCHAS) {
+    if (!vr[cod]) continue;
+    cx.fillStyle = cor; cx.strokeStyle = cor; cx.lineWidth = 0.5; cx.globalAlpha = 0.88;
+    for (const f of GEO[cod]) {
+      const q = R_(f.placa); if (!q) continue;
+      let ve = false; cx.beginPath();
+      for (const anel of f.aneis) {
+        let primeiro = true;
+        for (const v of anel) {
+          const p = proj(girar(q, v)); if (p[2] > 0) ve = true;
+          if (primeiro) { cx.moveTo(p[0], p[1]); primeiro = false; } else cx.lineTo(p[0], p[1]);
+        }
+        cx.closePath();
+      }
+      if (ve) { cx.fill('evenodd'); cx.stroke(); }
+    }
+  }
+  cx.globalAlpha = 1;
+}
 // ------------------------------------------------------------ província Paraná–Etendeka (botão "Província")
 const P = D.prov;
 const vet = c => { const p = []; for (let i = 0; i < c.length; i += 3) p.push(norm([c[i], c[i + 1], c[i + 2]])); return p; };
@@ -256,7 +304,7 @@ const PEXP = P.exposicao.map(([placa, aneis]) => ({placa, aneis: aneis.map(vet)}
 const PDIQ = P.diques.map(([placa, c]) => ({placa, p: vet(c)}));
 const PPOL = P.poligonos.map(([placa, aneis, nome, grupo, ida, lat]) => ({placa, aneis: aneis.map(vet), nome, grupo, ida, lat}));
 const vis = {camp: true, pe: true, expo: true, intr: true, diq: true, v: true, i: true, u: true, N: true, S: true, soIdade: false, liga: true};   // N/S: Atlântico Norte e Sul (latitude de hoje)      // o que a legenda deixa ligado
-const ajuda = {corr: false, prov: false};                                         // "?" aberto
+const ajuda = {corr: false, prov: false, roch: false};                                         // "?" aberto
 let acertos = [], popInfo = null;
 function poligonos2(lista, R_, fundo, linha) {
   cx.fillStyle = fundo; cx.strokeStyle = linha; cx.lineWidth = 0.9;
@@ -395,14 +443,29 @@ function abrirPop(k, x, y) {
   posicionarPop(e, x, y); popInfo = {k, idade};
 }
 function textos() {                     // botões e legendas, em PT ou EN
-  const chave = (ingles() ? 'en' : 'pt') + corr + prov + JSON.stringify(vis) + JSON.stringify(ajuda);
+  const chave = (ingles() ? 'en' : 'pt') + corr + prov + rocha + JSON.stringify(vis) + JSON.stringify(vr) + JSON.stringify(ajuda);
   if (chave === textoAtual) return;
   textoAtual = chave; fecharPop();
-  for (const [id, ligada, pt, en] of [['corr', corr, 'Correlação', 'Correlation'], ['prov', prov, 'Província', 'Province']]) {
+  for (const [id, ligada, pt, en] of [['corr', corr, 'Correlação', 'Correlation'], ['prov', prov, 'Província', 'Province'], ['roch', rocha, 'Rochas', 'Rocks']]) {
     const b = document.getElementById(id);
     b.textContent = T(pt, en); b.classList.toggle('on', ligada); b.setAttribute('aria-pressed', ligada);
   }
   document.getElementById('leg-base').hidden = modoCamada();
+  const caixaR = document.getElementById('leg-roch');
+  caixaR.hidden = !rocha;
+  if (rocha) {
+    const nr = ROCHAS.filter(r => vr[r[0]]).length;
+    let grade = '', g0 = '';
+    for (const [cod, grp, cor, pt, en] of ROCHAS) {
+      if (grp !== g0) { g0 = grp; grade += '<div class="grp">' + T(GRUPOS_R[grp][0], GRUPOS_R[grp][1]) + '</div>'; }
+      grade += '<button class="lin' + (vr[cod] ? '' : ' off') + '" data-r="' + cod + '" aria-pressed="' + vr[cod] + '"><i style="background:' + cor + '"></i><span>' + T(pt, en) + '</span></button>';
+    }
+    caixaR.innerHTML = '<div class="cab"><b>' + T('Rochas do mundo (GLiM) · ', 'World rocks (GLiM) · ') + nr + '/' + ROCHAS.length + '</b><button class="ajuda' + (ajuda.roch ? ' on' : '') + '" data-aj="roch" aria-pressed="' + ajuda.roch + '" aria-label="' + T('Fontes e avisos', 'Sources and notes') + '">?</button></div>'
+      + '<div class="pre"><button data-pre="todas">' + T('Todas', 'All') + '</button><button data-pre="igneas">' + T('Só ígneas', 'Igneous only') + '</button><button data-pre="nenhuma">' + T('Nenhuma', 'None') + '</button></div>'
+      + '<div class="grade">' + grade + '</div>'
+      + (ajuda.roch ? '<div class="fonte">' + T('GLiM, Hartmann e Moosdorf (2012), classes de primeiro nível; água, gelo e sem dado ficam de fora. É a litologia de HOJE, simplificada e girada junto com a placa: mostra onde estavam as rochas que hoje afloram, não a geologia da época (os basaltos do Paraná, por exemplo, só existem a partir de ~134 Ma). Áreas pequenas somem; fora da América do Sul e da África o contorno é mais simples. Cores só desta camada.',
+        'GLiM, Hartmann and Moosdorf (2012), first-level classes; water, ice and no-data are left out. This is the PRESENT-DAY lithology, simplified and rotated with the plate: it shows where today\'s outcropping rocks were, not the geology of that time (the Paraná basalts, for instance, only exist from ~134 Ma). Small areas vanish; outside South America and Africa the outline is simpler. Colours are for this layer only.') + '</div>' : '');
+  }
   const caixa = document.getElementById('leg-corr');
   caixa.hidden = !corr;
   const bola = i => '<i style="background:' + COR_PR[i] + ';border-radius:50%"></i>';
@@ -456,6 +519,7 @@ document.getElementById('t-esc').onclick = () => { document.body.classList.remov
 document.getElementById('t-cla').onclick = () => { document.body.classList.add('claro'); document.getElementById('t-cla').classList.add('on'); document.getElementById('t-esc').classList.remove('on'); };
 document.getElementById('corr').onclick = () => ligarCorrelacao(!corr);
 document.getElementById('prov').onclick = () => ligarProvincia(!prov);
+document.getElementById('roch').onclick = () => { rocha = !rocha; sujo = true; };
 
 // ------------------------------------------------------------ controles
 const botoes = PARADAS.map(([a, rotulo, , , camada]) => {
@@ -491,8 +555,10 @@ cv.onpointerup = e => {
 };
 cv.onpointercancel = () => { arrasto = inicio = null; };
 document.getElementById('legenda').addEventListener('click', e => {
-  const l = e.target.closest('.lin'), q = e.target.closest('.ajuda');
-  if (l) vis[l.dataset.k] = !vis[l.dataset.k]; else if (q) ajuda[q.dataset.aj] = !ajuda[q.dataset.aj]; else return;
+  const l = e.target.closest('.lin'), q = e.target.closest('.ajuda'), r = e.target.closest('[data-r]'), pr = e.target.closest('[data-pre]');
+  if (r) vr[r.dataset.r] = !vr[r.dataset.r];
+  else if (pr) ROCHAS.forEach(([c]) => vr[c] = pr.dataset.pre === 'todas' || (pr.dataset.pre === 'igneas' && IGNEAS.includes(c)));
+  else if (l) vis[l.dataset.k] = !vis[l.dataset.k]; else if (q) ajuda[q.dataset.aj] = !ajuda[q.dataset.aj]; else return;
   sujo = true;
 });
 document.getElementById('pop').addEventListener('click', e => { if (e.target.closest('.x')) fecharPop(); });
@@ -535,6 +601,7 @@ const pedido = parseFloat(new URLSearchParams(location.search).get('ma'));
 if (Number.isFinite(pedido)) idade = Math.min(Math.max(pedido, 0), D.max);
 else setTimeout(() => { if (!corr && !prov) tocar(true); }, 1500);
 if (new URLSearchParams(location.search).get('correlacao') === '1') ligarCorrelacao(true);
+if (new URLSearchParams(location.search).get('rochas') === '1') { rocha = true; sujo = true; }
 if (new URLSearchParams(location.search).get('provincia') === '1') { ligarProvincia(true); if (Number.isFinite(pedido)) idade = Math.min(Math.max(pedido, 0), D.max); }
 window.__reg = {ir: a => { tocar(false); idade = a; desenhar(); }, tocar, onde: (n, a) => latLon(local(n, a))};
 requestAnimationFrame(quadro);

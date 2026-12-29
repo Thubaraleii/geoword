@@ -10,6 +10,10 @@ O Paleomapa já não tem atalho no 3D regional: o acesso é pelo cartão GeoWorl
 
 O botão **Correlação** (ou `?correlacao=1` no endereço) mostra, a 134 Ma, os locais de amostras do Paraná e da Etendeka coloridos pelos grupos de duas redes neurais (SOM): a do projeto e a de Owen-Smith et al. (2021). As amostras da Etendeka foram classificadas pela rede do Paraná; a porcentagem na legenda é a parcela de cada grupo deles que cai no grupo ligado. Nas linhas, é a parcela das amostras de lá cuja amostra mais parecida do Paraná é do magmatipo ligado (para Tafelberg, Gramado ou Esmeralda). Diferenças entre laboratórios não foram calibradas. Os dados da camada estão em `correlacao.json` (só posição e grupo).
 
+## Rochas do mundo (GLiM)
+
+O botão **Rochas** (ou `?rochas=1`) pinta a litologia do mundo, em 13 classes de primeiro nível do GLiM (sedimentares, vulcânicas, plutônicas e metamórficas; água, gelo e sem dado ficam de fora), girando com as placas. A legenda filtra por tipo de rocha (com "Todas", "Só ígneas" e "Nenhuma"). **É a litologia de hoje carregada junto com a placa**: mostra onde estavam as rochas que hoje afloram, não a geologia da época. O contorno é simplificado (mais detalhe na América do Sul e na África; áreas muito pequenas somem). Gerada por `montar_geologia.py` (venv do GeoWorld, com pygplates) em `geologia.json`; cada peça é cortada pelos polígonos estáticos de Merdith et al. (2021) para girar com a sua placa.
+
 ## Província Paraná–Etendeka (exposição, diques e acervo máfico)
 
 O botão **Província** (ou `?provincia=1`) mostra, junto com as placas girando: a exposição atual do Serra Geral (CPRM no Brasil, unidades Pitanga, Paranapanema, Esmeralda, Torres, Chapecó, Palmas, Jaguarão e indivisa; GLiM nas áreas ligadas a ela fora da cobertura da CPRM, como Argentina, Paraguai e Uruguai, e na Etendeka), os corpos intrusivos básicos próximos (GLiM), os diques (483 traços da Bacia do Paraná e do Mapa Geológico do Brasil 1:2,5 M) e **todas as amostras máficas e ultramáficas do acervo GEOROC no Atlântico Sul e Norte** (28.680 análises em 5.977 locais, de idades variadas, um ponto por local). As que ficam perto da província ou das amostras do comparativo aparecem em cor cheia; as demais, apagadas.
@@ -85,7 +89,7 @@ Bibliotecas e ferramentas de terceiros, com suas licenças: [`THIRD_PARTY_NOTICE
 | Owen-Smith et al. (2021), *S. Afr. J. Geol.* 124(2), 481–498, material suplementar | Amostras da Etendeka na correlação | CC BY-SA 4.0 — Zenodo 10.25131/sajg.124.0034.sup-mat |
 | Banco geoquímico GQMC (planilha GQMC_PICC; autor do arquivo: Valdecir de Assis Janasi) | Amostras do Paraná na correlação | Publicados só posição e grupo |
 | CPRM/SGB — Geologia da Bacia do Paraná (litologia e estruturas) e Mapa Geológico do Brasil 1:2.500.000 | Exposição do Serra Geral e diques na camada Província | Dados abertos CPRM/SGB — citar a fonte |
-| GLiM — Hartmann e Moosdorf (2012), *Geochem. Geophys. Geosyst.* 13, Q12004 (vetor LiMW_GIS 2015) | Exposição fora da cobertura da CPRM e corpos intrusivos básicos | Uso informado como gratuito pelo responsável do projeto; o vetor não traz licença explícita (confirmar antes de redistribuir o arquivo original; aqui só vão polígonos simplificados) |
+| GLiM — Hartmann e Moosdorf (2012), *Geochem. Geophys. Geosyst.* 13, Q12004 (vetor LiMW_GIS 2015) | Exposição fora da cobertura da CPRM, corpos intrusivos básicos e a camada Rochas (litologia do mundo) | Uso informado como gratuito pelo responsável do projeto; o vetor não traz licença explícita (confirmar antes de redistribuir o arquivo original; aqui só vão polígonos simplificados) |
 | GEOROC (Universidade de Göttingen), DOI 10.25625/2JETOA, versão 15 (2026-09), e as referências originais de cada análise | Amostras máficas e ultramáficas do Atlântico | CC BY-SA 4.0 |
 | Peate et al. (1992); Marsh et al. (2001); Rossetti et al. (2021) | Correlações entre magmatipos | Citação |
 

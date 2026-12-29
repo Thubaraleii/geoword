@@ -134,9 +134,13 @@ for pl in json.loads((AQUI / "poligonais.json").read_text(encoding="utf-8")):
 placas_prov = {p[0] for p in prov_pol} | {p[0] for p in prov_exp} | {p[0] for p in prov_int} | {p[0] for p in prov_diq} | {p[0] for p in prov_amo}
 prov = dict(poligonos=prov_pol, exposicao=prov_exp, intrusivos=prov_int, diques=prov_diq, amostras=prov_amo, nomes=prov["nomes"], meta=prov["meta"])
 
+# camada Rochas (geologia.json, de montar_geologia.py): litologia do mundo, cada peca ja com a sua placa
+geo = json.loads((AQUI / "geologia.json").read_text(encoding="utf-8")) if (AQUI / "geologia.json").exists() else None
+placas_geo = {p[0] for p in geo["pecas"]} if geo else set()
+
 idades = list(range(0, IDADE_MAX + 1, PASSO))
 rotacoes = {}
-for pid in sorted({c[0] for c in continentes + costas} | {v["placa"] for v in locais.values()} | placas_corr | placas_prov):
+for pid in sorted({c[0] for c in continentes + costas} | {v["placa"] for v in locais.values()} | placas_corr | placas_prov | placas_geo):
     q = []
     for a in idades:
         r = rm.get_rotation(float(a), pid, anchor_plate_id=0, use_identity_for_missing_plate_ids=False)
@@ -149,7 +153,7 @@ for pid in sorted({c[0] for c in continentes + costas} | {v["placa"] for v in lo
         q.append([round(float(v), 5) for v in (np.cos(ang / 2), x * s, y * s, z * s)])
     rotacoes[pid] = q
 
-dados = dict(passo=PASSO, max=IDADE_MAX, continentes=continentes, costas=costas, rotacoes=rotacoes, locais=locais, corr=corr, prov=prov)
+dados = dict(passo=PASSO, max=IDADE_MAX, continentes=continentes, costas=costas, rotacoes=rotacoes, locais=locais, corr=corr, prov=prov, geo=geo)
 pagina = (AQUI / "modelo_pagina.html").read_text(encoding="utf-8").replace("__DADOS__", json.dumps(dados, separators=(",", ":")))
 SAIDA = AQUI / "reconstrucao_regional.html"
 SAIDA.write_text(pagina, encoding="utf-8")
