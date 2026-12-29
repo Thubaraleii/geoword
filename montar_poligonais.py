@@ -9,7 +9,13 @@ import geopandas as gpd
 from shapely import force_2d
 
 AQUI = Path(__file__).resolve().parent
-GDB = Path(r"C:\Users\thuba\Documents\ArcGIS\Projects\MyProject\MyProject.gdb")
+import sys
+from pathlib import Path as _P
+
+sys.path.insert(0, str(_P(__file__).resolve().parent))
+from caminhos import caminho  # noqa: E402
+
+GDB = caminho("GDB_POLIGONAIS")
 # (caixa lon0, lon1, lat0, lat1 do ponto representativo) -> (rotulo, grupo, idade aproximada em Ma)
 REGIOES = [
     ((-65, -40, -10, 10), ("Amazonas", "camp", 201)),

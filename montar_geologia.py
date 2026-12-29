@@ -22,7 +22,9 @@ from shapely.geometry import Polygon, box
 from shapely.strtree import STRtree
 
 AQUI = Path(__file__).resolve().parent
-GEOWORLD = AQUI.parents[3] / "09_Geo World" / ".claude" / "worktrees" / "feat-primeiro-recorte"
+sys.path.insert(0, str(AQUI))
+from caminhos import caminho  # noqa: E402
+GEOWORLD = caminho("GEOWORLD_DIR")
 GDB = GEOWORLD / "data" / "raw" / "glim_extracted" / "LiMW_GIS 2015.gdb"
 MODELO = Path(sys.argv[1]) if len(sys.argv) > 1 else GEOWORLD / "data" / "raw" / "paleo" / "merdith"
 SAIDA = AQUI / ("geologia_teste.json" if "GEO_TESTE" in os.environ else "geologia.json")

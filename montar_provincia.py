@@ -8,7 +8,7 @@ Fontes (so leitura):
              Etendeka; GLiM tambem fornece os corpos intrusivos basicos proximos ("intrusivos").
   diques     CPRM/SGB, estruturas da Bacia do Parana (tipos Dique e Falha preenchida por dique) + diques do Serra Geral do
              Mapa Geologico do Brasil 1:2.500.000 que nao repetem os da bacia.
-  amostras   GEOROC (Gottingen), DOI 10.25625/2JETOA v15, CC BY-SA 4.0, via 09_Geo World; so as que caem perto da exposicao,
+  amostras   GEOROC (Gottingen), DOI 10.25625/2JETOA v15, CC BY-SA 4.0, via GeoWorld; so as que caem perto da exposicao,
              das amostras do GQMC ou das amostras da Etendeka (Owen-Smith et al. 2021) ja usadas em correlacao.json.
              Entram TODAS as maficas/ultramaficas do acervo na area do Atlantico Sul (AREA_ATLANTICO), de idades diversas;
              o campo "perto" marca as que ficam perto da provincia (destaque na pagina).
@@ -25,8 +25,14 @@ from shapely.geometry import MultiPoint, Polygon
 from shapely.ops import unary_union
 
 AQUI = Path(__file__).resolve().parent
-BASE = Path(r"C:\Users\thuba\Desktop\01_Empresa\01_Base_Cartografica")
-GEOWORLD = Path(r"C:\Users\thuba\Desktop\09_Geo World\.claude\worktrees\feat-primeiro-recorte\data\out\intermediate\samples.geojson")
+import sys
+from pathlib import Path as _P
+
+sys.path.insert(0, str(_P(__file__).resolve().parent))
+from caminhos import caminho  # noqa: E402
+
+BASE = caminho("BASE_CARTOGRAFICA")
+GEOWORLD = caminho("GEOWORLD_DIR") / "data" / "out" / "intermediate" / "samples.geojson"
 GLIM = GEOWORLD.with_name("geo_units.geojson")
 JANELA_PR, JANELA_ET = (-65, -36, -40, -14), (8, -26, 20, -12)
 ALBERS = "ESRI:102033"                      # America do Sul, Albers (distancias em m)
@@ -68,7 +74,7 @@ FOLGA_POL = 0.25                                             # graus (~25 km) em
 
 def ler_idades():
     """id GEOROC -> idade medida (Ma) = ponto medio de MIN. AGE e MAX. AGE; so se o intervalo for estreito (meia-largura <= 10 Ma).
-    Periodos em texto (ex.: CRETACEOUS) nao viram numero. Mesma regra do pipeline de paleo-amostras do 09_Geo World."""
+    Periodos em texto (ex.: CRETACEOUS) nao viram numero. Mesma regra do pipeline de paleo-amostras do GeoWorld."""
     import csv, re
     marca = re.compile(r"\s*\[\d+\]\s*$")
 

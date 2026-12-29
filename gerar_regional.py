@@ -14,8 +14,10 @@ import numpy as np
 import pygplates as g
 
 AQUI = Path(__file__).resolve().parent
-PADRAO = AQUI.parents[3] / "09_Geo World" / ".claude" / "worktrees" / "feat-primeiro-recorte" / "data" / "raw" / "paleo" / "merdith"
-MODELO = Path(sys.argv[1]) if len(sys.argv) > 1 else PADRAO
+sys.path.insert(0, str(AQUI))
+from caminhos import caminho  # noqa: E402
+
+MODELO = Path(sys.argv[1]) if len(sys.argv) > 1 else caminho("GEOWORLD_DIR") / "data" / "raw" / "paleo" / "merdith"
 IDADE_MAX, PASSO = 300, 5
 LOCAIS = {"taio": (-27.12, -49.99), "etendeka": (-20.0, 14.0)}          # (lat, lon) atuais
 

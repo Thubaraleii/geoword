@@ -75,6 +75,10 @@ Abrir `reconstrucao_regional.html` no navegador. É um arquivo autônomo (cerca 
 3. Janasi, V. A.; Freitas, V. A.; Heaman, L. M. (2011). The onset of flood basalt volcanism, Northern Paraná Basin, Brazil: A precise U–Pb baddeleyite/zircon age for a Chapecó-type dacite. *Earth and Planetary Science Letters*, 302, 147–153.
 4. Milani, E. J. et al. (2007). Bacia do Paraná. *Boletim de Geociências da Petrobras*, 15(2), 265–287.
 
+## Rodar os scripts de montagem
+
+Os caminhos das pastas locais não ficam no repositório: `montar_provincia.py`, `montar_poligonais.py`, `montar_geologia.py` e `gerar_regional.py` leem `GEOWORLD_DIR`, `BASE_CARTOGRAFICA` e `GDB_POLIGONAIS` de variáveis de ambiente ou de um `caminhos_locais.json` (fica só na sua máquina, está no `.gitignore`). Veja `caminhos.py`.
+
 ## Licença e uso
 
 Código: MIT. Produtos gerados (página e figuras): CC BY 4.0, com atribuição ao autor; `correlacao.json`, `provincia.json` e as camadas de correlação e de província, CC BY-SA 4.0 (herdada do GEOROC e de Owen-Smith et al.). O modelo de placas é de Merdith et al. (2021), CC BY 4.0. O material é interpretativo, fornecido “como está”.
