@@ -12,7 +12,7 @@ O botão **Correlação** (ou `?correlacao=1` no endereço) mostra, a 134 Ma, os
 
 ## Rochas do mundo (GLiM)
 
-O botão **Rochas** (ou `?rochas=1`) pinta a litologia do mundo, em 13 classes de primeiro nível do GLiM (sedimentares, vulcânicas, plutônicas e metamórficas; água, gelo e sem dado ficam de fora), girando com as placas. A legenda filtra por tipo de rocha (com "Todas", "Só ígneas" e "Nenhuma"). **É a litologia de hoje carregada junto com a placa**: mostra onde estavam as rochas que hoje afloram, não a geologia da época. O contorno é simplificado (mais detalhe na América do Sul e na África; áreas muito pequenas somem). Gerada por `montar_geologia.py` (venv do GeoWorld, com pygplates) em `geologia.json`; cada peça é cortada pelos polígonos estáticos de Merdith et al. (2021) para girar com a sua placa.
+O botão **Rochas** (ou `?rochas=1`) pinta a litologia do mundo, em 13 classes de primeiro nível do GLiM (sedimentares, vulcânicas, plutônicas e metamórficas; água, gelo e sem dado ficam de fora), girando com as placas. A legenda filtra por tipo de rocha (com "Todas", "Só ígneas" e "Nenhuma"). **É a litologia de hoje carregada junto com a placa**, e cada área só aparece a partir da idade de base da unidade do mapa geológico mundial de Chorlton (2007, via Macrostrat) onde ela cai: faixas largas (um período, por exemplo), sem erosão, e áreas fora desse mapa ficam sempre visíveis. Não é a geologia da época. O contorno é simplificado (mais detalhe na América do Sul e na África; áreas muito pequenas somem). Gerada por `montar_geologia.py` (venv do GeoWorld, com pygplates) em `geologia.json`; cada peça é cortada pelos polígonos estáticos de Merdith et al. (2021) para girar com a sua placa. `montar_idades.py` junta o GLiM com a idade (16 tiles `carto/2/x/y` da Macrostrat, fonte 154) e reescreve `geologia.json`.
 
 ## Província Paraná–Etendeka (exposição, diques e acervo máfico)
 
@@ -90,6 +90,7 @@ Bibliotecas e ferramentas de terceiros, com suas licenças: [`THIRD_PARTY_NOTICE
 | Banco geoquímico GQMC (planilha GQMC_PICC; autor do arquivo: Valdecir de Assis Janasi) | Amostras do Paraná na correlação | Publicados só posição e grupo |
 | CPRM/SGB — Geologia da Bacia do Paraná (litologia e estruturas) e Mapa Geológico do Brasil 1:2.500.000 | Exposição do Serra Geral e diques na camada Província | Dados abertos CPRM/SGB — citar a fonte |
 | GLiM — Hartmann e Moosdorf (2012), *Geochem. Geophys. Geosyst.* 13, Q12004 (vetor LiMW_GIS 2015) | Exposição fora da cobertura da CPRM, corpos intrusivos básicos e a camada Rochas (litologia do mundo) | Uso informado como gratuito pelo responsável do projeto; o vetor não traz licença explícita (confirmar antes de redistribuir o arquivo original; aqui só vão polígonos simplificados) |
+| Chorlton (2007), *Generalized geology of the world*, Geological Survey of Canada, Open File 5529, doi 10.4095/223767, servido pela Macrostrat (macrostrat.org) | Idade de base de cada área da camada Rochas | CC BY 4.0 (Macrostrat) — citar a fonte; é um mapa generalizado, em faixas largas de idade |
 | GEOROC (Universidade de Göttingen), DOI 10.25625/2JETOA, versão 15 (2026-09), e as referências originais de cada análise | Amostras máficas e ultramáficas do Atlântico | CC BY-SA 4.0 |
 | Peate et al. (1992); Marsh et al. (2001); Rossetti et al. (2021) | Correlações entre magmatipos | Citação |
 

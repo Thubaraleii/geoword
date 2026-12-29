@@ -272,30 +272,41 @@ let GEO = null;                                                              // 
 function decodificarRochas() {
   if (GEO || !D.geo) return;
   const por = Object.fromEntries(D.geo.classes.map(c => [c, []]));
-  for (const [placa, k, aneis] of D.geo.pecas) {
-    por[D.geo.classes[k]].push({placa, aneis: aneis.map(a => { const p = []; let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; p.push(vetor(y / 100, x / 100)); } return p; })});
+  for (const [placa, k, ida, aneis] of D.geo.pecas) {
+    const an = aneis.map(a => { const p = []; let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; p.push(vetor(y / 100, x / 100)); } return p; });
+    const ext = an[0], s = [0, 0, 0]; for (const v of ext) { s[0] += v[0]; s[1] += v[1]; s[2] += v[2]; }
+    const c = norm(s); let cos = 1; for (const v of ext) cos = Math.min(cos, ponto(v, c));
+    por[D.geo.classes[k]].push({placa, ida, aneis: an, c, r: Math.acos(Math.max(-1, cos))});             // centro e raio angular: para pular o que está fora da vista
   }
   GEO = por;
 }
 function rochas() {
   decodificarRochas(); if (!GEO) return;
+  const vista = Math.asin(Math.min(1, Math.hypot(L, A) / 2 / R)) + 0.02, leve = tocando || !!arrasto;   // leve: durante a animação e o arraste, menos vértices e sem contorno
   const rot = {}, R_ = p => p in rot ? rot[p] : (rot[p] = rotacao(p, idade));
+  const caminho = (f, q) => {
+    for (const anel of f.aneis) {
+      const passo = leve && anel.length > 16 ? 2 : 1;
+      for (let i = 0; i < anel.length; i += passo) { const p = proj(girar(q, anel[i])); i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]); }
+      cx.closePath();
+    }
+  };
   for (const [cod, , cor] of ROCHAS) {
     if (!vr[cod]) continue;
-    cx.fillStyle = cor; cx.strokeStyle = cor; cx.lineWidth = 0.5; cx.globalAlpha = 0.88;
+    cx.fillStyle = cor; cx.strokeStyle = cor; cx.lineWidth = 0.5;
+    const surgindo = []; let n = 0;
+    const descarga = () => { if (n) { cx.globalAlpha = 0.88; cx.fill('evenodd'); if (!leve) cx.stroke(); n = 0; } cx.beginPath(); };      // caminhos de ~120 peças: um caminho gigante trava o navegador
+    cx.beginPath();
     for (const f of GEO[cod]) {
+      if (idade > f.ida) continue;                                          // a rocha ainda não existia (idade de base da unidade)
       const q = R_(f.placa); if (!q) continue;
-      let ve = false; cx.beginPath();
-      for (const anel of f.aneis) {
-        let primeiro = true;
-        for (const v of anel) {
-          const p = proj(girar(q, v)); if (p[2] > 0) ve = true;
-          if (primeiro) { cx.moveTo(p[0], p[1]); primeiro = false; } else cx.lineTo(p[0], p[1]);
-        }
-        cx.closePath();
-      }
-      if (ve) { cx.fill('evenodd'); cx.stroke(); }
+      if (Math.acos(Math.min(1, Math.max(-1, ponto(girar(q, f.c), U)))) - f.r > vista) continue;      // fora da vista (atrás do globo ou além da tela)
+      const a = (f.ida - idade) / 6;                                        // aparece aos poucos, nos 6 Ma depois da idade de base
+      if (a < 1) { surgindo.push([f, q, a]); continue; }
+      caminho(f, q); if (++n >= 120) descarga();
     }
+    descarga();
+    for (const [f, q, a] of surgindo) { cx.globalAlpha = 0.88 * a; cx.beginPath(); caminho(f, q); cx.fill('evenodd'); }
   }
   cx.globalAlpha = 1;
 }
@@ -467,8 +478,8 @@ function textos() {                     // botões e legendas, em PT ou EN
     caixaR.innerHTML = '<div class="cab"><b>' + T('Rochas do mundo (GLiM) · ', 'World rocks (GLiM) · ') + nr + '/' + ROCHAS.length + '</b><button class="ajuda' + (ajuda.roch ? ' on' : '') + '" data-aj="roch" aria-pressed="' + ajuda.roch + '" aria-label="' + T('Fontes e avisos', 'Sources and notes') + '">?</button></div>'
       + '<div class="pre"><button data-pre="todas">' + T('Todas', 'All') + '</button><button data-pre="igneas">' + T('Só ígneas', 'Igneous only') + '</button><button data-pre="nenhuma">' + T('Nenhuma', 'None') + '</button></div>'
       + '<div class="grade">' + grade + '</div>'
-      + (ajuda.roch ? '<div class="fonte">' + T('GLiM, Hartmann e Moosdorf (2012), classes de primeiro nível; água, gelo e sem dado ficam de fora. É a litologia de HOJE, simplificada e girada junto com a placa: mostra onde estavam as rochas que hoje afloram, não a geologia da época (os basaltos do Paraná, por exemplo, só existem a partir de ~134 Ma). Áreas pequenas somem; fora da América do Sul e da África o contorno é mais simples. Cores só desta camada.',
-        'GLiM, Hartmann and Moosdorf (2012), first-level classes; water, ice and no-data are left out. This is the PRESENT-DAY lithology, simplified and rotated with the plate: it shows where today\'s outcropping rocks were, not the geology of that time (the Paraná basalts, for instance, only exist from ~134 Ma). Small areas vanish; outside South America and Africa the outline is simpler. Colours are for this layer only.') + '</div>' : '');
+      + (ajuda.roch ? '<div class="fonte">' + T('Tipo de rocha: GLiM, Hartmann e Moosdorf (2012), classes de primeiro nível (água, gelo e sem dado ficam de fora). Idade: mapa geológico do mundo de Chorlton (2007, Geological Survey of Canada, Open File 5529), via Macrostrat, CC BY 4.0. Cada área aparece na idade de base (a mais antiga) da unidade do mapa onde ela cai, em faixas largas (um período inteiro, por exemplo); áreas fora desse mapa ficam sempre visíveis. É a rocha de hoje girada com a placa: não mostra erosão, nem rochas que existiram e sumiram. Áreas pequenas somem. Cores só desta camada.',
+        'Rock type: GLiM, Hartmann and Moosdorf (2012), first-level classes (water, ice and no-data are left out). Age: the world geological map by Chorlton (2007, Geological Survey of Canada, Open File 5529), via Macrostrat, CC BY 4.0. Each area appears at the base (oldest) age of the map unit it falls in, in wide bands (a whole period, for example); areas outside that map stay always visible. This is today\'s rock rotated with the plate: it shows no erosion and no rocks that once existed and are gone. Small areas vanish. Colours are for this layer only.') + '</div>' : '');
   }
   const caixa = document.getElementById('leg-corr');
   caixa.hidden = !corr;
