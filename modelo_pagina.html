@@ -70,7 +70,7 @@ body.claro #idade { color:#0a7fa3; }
  <div id="tps-slot"></div>
  <div class="g c-tempo" id="paradas"><span>Momento</span></div>
  <div class="g c-camera"><span>Câmera</span><button id="seguir" class="on">Seguir Taió</button><button id="mais" aria-label="Aproximar">+</button><button id="menos" aria-label="Afastar">−</button></div>
- <div class="g c-camadas"><span>Camadas</span><button id="prov" class="noi18n" aria-pressed="false">Província</button><button id="corr" class="noi18n" aria-pressed="false">Correlação</button><button id="roch" class="noi18n" aria-pressed="false">Rochas</button><button id="traj" class="noi18n on" aria-pressed="true">Trajeto de Taió</button></div>
+ <div class="g c-camadas"><span>Camadas</span><button id="prov" class="noi18n" aria-pressed="false">Província</button><button id="corr" class="noi18n" aria-pressed="false">Correlação</button><button id="roch" class="noi18n" aria-pressed="false">Rochas</button><button id="traj" class="noi18n on" aria-pressed="true">Trajeto de Taió</button><button id="poli" class="noi18n on" aria-pressed="true">Poligonais CAMP e PE</button></div>
  <div class="g c-fundo" id="tema"><span>Tema</span><button id="t-esc" class="on">Escuro</button><button id="t-cla">Claro</button></div>
  <div class="g c-tempo" id="tempo-g"><button id="play">▶ Rodar</button><input id="tempo" type="range" min="0" max="300" step="0.5" value="0" aria-label="Linha do tempo, de 300 milhões de anos até hoje"><select id="vel" aria-label="Velocidade"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
 </div>
@@ -200,7 +200,9 @@ function desenhar() {
   paralelos();
   const rastro = []; for (let a = D.max; a > idade; a -= 2) rastro.push(local('taio', a)); rastro.push(taio);
   if (camadaVisivel()) { if (prov) provincia(); if (corr && idade <= 134.5) camada(); }
-  else { if (trajeto) linhaEsferica(rastro, '#ff7a1a', 2.5); marca(eten, '#ffe23c', 5, 'Etendeka'); }
+  else {
+    if (poliBase) { const rot = {}, R_ = p => p in rot ? rot[p] : (rot[p] = rotacao(p, idade)); poligonaisProvincias(R_); envolvente(R_, 'camp', '#ff6fd8', 'CAMP', 30); envolvente(R_, 'pe', '#ff8a2a', 'Paraná–Etendeka', 46); }
+    if (trajeto) linhaEsferica(rastro, '#ff7a1a', 2.5); marca(eten, '#ffe23c', 5, 'Etendeka'); }
   textos();
   marca(taio, '#ff7a1a', 7, 'Taió');
   const [lat] = latLon(taio);
@@ -219,7 +221,7 @@ function desenhar() {
 // ------------------------------------------------------------ correlação Paraná–Etendeka (botão "Correlação")
 const C = D.corr, COR_PR = ['#E8650F', '#F2B134', '#1F4E8C', '#5AA9E6'],
   COR_ET = ['#4D4D4D', '#FFFFFF', '#E8650F', '#5AA9E6', '#A8A8A8', '#1F4E8C'];   // grupo 1, 2, ... de cada rede
-let corr = false, prov = false, rocha = false, trajeto = true, zoomAntes = 1.5, textoAtual = '';
+let corr = false, prov = false, rocha = false, trajeto = true, poliBase = true, zoomAntes = 1.5, textoAtual = '';
 const modoCamada = () => corr || prov;
 const camadaVisivel = () => (corr && idade <= 134.5) || (prov && idade <= 201.5);   // as amostras são rochas de ~134 Ma
 function arco(a, b) {
@@ -319,13 +321,14 @@ function poligonos2(lista, R_, fundo, linha) {
   }
 }
 let hitsPol = [];
+const surge = f => Math.min(1, Math.max(0, (f.ida + 0.5 - idade) / 4));      // aparece aos poucos nos 4 Ma depois da idade do magmatismo
 function poligonaisProvincias(R_) {          // poligonais do autor: CAMP (~201 Ma) e Paraná–Etendeka (~134 Ma)
   hitsPol = [];
   for (const f of PPOL) {
     if (!vis[f.grupo] || idade > f.ida + 0.5 || !vis[f.lat >= 0 ? 'N' : 'S']) continue;
     const q = R_(f.placa); if (!q) continue;
     const camp = f.grupo === 'camp';
-    cx.fillStyle = camp ? 'rgba(255,111,216,.20)' : 'rgba(230,81,0,.18)'; cx.strokeStyle = camp ? '#ff6fd8' : '#e65100'; cx.lineWidth = 1.6; cx.setLineDash([6, 4]);
+    cx.globalAlpha = surge(f); cx.fillStyle = camp ? 'rgba(255,111,216,.20)' : 'rgba(230,81,0,.18)'; cx.strokeStyle = camp ? '#ff6fd8' : '#e65100'; cx.lineWidth = 1.6; cx.setLineDash([6, 4]);
     let ve = false; cx.beginPath(); const frente = [];
     f.aneis.forEach((anel, k) => {
       const pts = anel.map(v => proj(girar(q, v))); if (pts.some(p => p[2] > 0)) ve = true;
@@ -333,15 +336,16 @@ function poligonaisProvincias(R_) {          // poligonais do autor: CAMP (~201 
       pts.forEach((p, i) => i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])); cx.closePath();
     });
     if (ve) { cx.fill('evenodd'); cx.stroke(); hitsPol.push([f, frente]); }
-    cx.setLineDash([]);
+    cx.setLineDash([]); cx.globalAlpha = 1;
   }
 }
 function envolvente(R_, grupo, cor, texto, PAD) {     // contorno grande em volta de toda a província (Paraná+Etendeka ou CAMP); acompanha as placas e se divide quando elas se afastam
   if (!vis[grupo]) return;
-  const porPlaca = {};
+  const porPlaca = {}; let ag = 0;
   for (const f of PPOL) {
     if (f.grupo !== grupo || idade > f.ida + 0.5 || !vis[f.lat >= 0 ? 'N' : 'S']) continue;
     const q = R_(f.placa); if (!q) continue;
+    ag = Math.max(ag, surge(f));
     f.aneis.forEach(anel => anel.forEach(v => { const p = proj(girar(q, v)); if (p[2] > 0) (porPlaca[f.placa] = porPlaca[f.placa] || []).push([p[0], p[1]]); }));
   }
   let gr = Object.values(porPlaca), junta = true;                              // junta as placas cujos pontos estão a menos de ~110 px
@@ -357,7 +361,7 @@ function envolvente(R_, grupo, cor, texto, PAD) {     // contorno grande em volt
     const h = baixo.slice(0, -1).concat(cima.slice(0, -1)); if (h.length < 3) continue;
     const mx = h.reduce((s, p) => s + p[0], 0) / h.length, my = h.reduce((s, p) => s + p[1], 0) / h.length;
     const g = h.map(p => { const dx = p[0] - mx, dy = p[1] - my, d = Math.hypot(dx, dy) || 1; return [p[0] + dx / d * PAD, p[1] + dy / d * PAD]; });
-    cx.save(); cx.beginPath();
+    cx.save(); cx.globalAlpha = ag; cx.beginPath();
     const n = g.length, med = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     const m0 = med(g[n - 1], g[0]); cx.moveTo(m0[0], m0[1]);
     for (let i = 0; i < n; i++) { const m = med(g[i], g[(i + 1) % n]); cx.quadraticCurveTo(g[i][0], g[i][1], m[0], m[1]); }
@@ -443,10 +447,10 @@ function abrirPop(k, x, y) {
   posicionarPop(e, x, y); popInfo = {k, idade};
 }
 function textos() {                     // botões e legendas, em PT ou EN
-  const chave = (ingles() ? 'en' : 'pt') + corr + prov + rocha + trajeto + JSON.stringify(vis) + JSON.stringify(vr) + JSON.stringify(ajuda);
+  const chave = (ingles() ? 'en' : 'pt') + corr + prov + rocha + trajeto + poliBase + JSON.stringify(vis) + JSON.stringify(vr) + JSON.stringify(ajuda);
   if (chave === textoAtual) return;
   textoAtual = chave; fecharPop();
-  for (const [id, ligada, pt, en] of [['corr', corr, 'Correlação', 'Correlation'], ['prov', prov, 'Província', 'Province'], ['roch', rocha, 'Rochas', 'Rocks'], ['traj', trajeto, 'Trajeto de Taió', 'Taió track']]) {
+  for (const [id, ligada, pt, en] of [['corr', corr, 'Correlação', 'Correlation'], ['prov', prov, 'Província', 'Province'], ['roch', rocha, 'Rochas', 'Rocks'], ['traj', trajeto, 'Trajeto de Taió', 'Taió track'], ['poli', poliBase, 'Poligonais CAMP e PE', 'CAMP and PE polygons']]) {
     const b = document.getElementById(id);
     b.textContent = T(pt, en); b.classList.toggle('on', ligada); b.setAttribute('aria-pressed', ligada);
   }
@@ -521,6 +525,7 @@ document.getElementById('corr').onclick = () => ligarCorrelacao(!corr);
 document.getElementById('prov').onclick = () => ligarProvincia(!prov);
 document.getElementById('roch').onclick = () => { rocha = !rocha; sujo = true; };
 document.getElementById('traj').onclick = () => { trajeto = !trajeto; sujo = true; };
+document.getElementById('poli').onclick = () => { poliBase = !poliBase; sujo = true; };
 
 // ------------------------------------------------------------ controles
 const botoes = PARADAS.map(([a, rotulo, , , camada]) => {
